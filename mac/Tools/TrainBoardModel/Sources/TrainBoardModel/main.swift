@@ -6,6 +6,7 @@ import Foundation
 //   TrainBoardModel sheet    <datasetDir>/train <out.png>
 //   TrainBoardModel set-sheet <lilaPieceDir> <out.png>          (piece set contact sheet)
 //   TrainBoardModel train-cnn <lilaPieceDir> <PieceNet.bin> <rounds> <perClass> <epochsPerRound>
+//   TrainBoardModel dump <lilaPieceDir> <outDir> <perClass> <shardPerClass> [seedBase=1000]   (raw shards for Modal training)
 //   TrainBoardModel export-heldout-pieces <lilaPieceDir> <outDir>   (fixtures for the Swift tests)
 
 func fail(_ msg: String) -> Never {
@@ -72,6 +73,8 @@ case "set-sheet":
     try setSheet(lila: args[2], out: args[3])
 case "train-cnn":
     try trainCNN(lila: args[2], output: args[3], rounds: Int(args[4])!, perClass: Int(args[5])!, epochsPerRound: Int(args[6])!)
+case "dump":
+    try dumpDataset(lila: args[2], outDir: args[3], perClass: Int(args[4])!, shardPerClass: Int(args[5])!, seedBase: args.count > 6 ? UInt64(args[6])! : 1000)
 default:
     fail("unknown command \(args[1])")
 }

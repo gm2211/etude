@@ -188,6 +188,31 @@ final class BoardVisionTests: XCTestCase {
         try await runSyntheticRoundTrip(seed: 14, flipped: true, labels: false, squareSize: 56)
     }
 
+    /// Checks the Swift inference against PyTorch on 32 held-out crops with the shipped `PieceNet.bin`.
+    /// Fixtures come from `mac/Tools/TrainBoardModel/modal` (`modal run train_sweep.py::parity`). They are tied to the
+    /// shipped weights: when `PieceNet.bin` is replaced, regenerate them from the new file.
+    func testPieceNetParity() throws {
+        let cropsURL = try XCTUnwrap(Bundle.module.url(forResource: "parity", withExtension: "u8", subdirectory: "Fixtures/Parity"))
+        let probsURL = try XCTUnwrap(Bundle.module.url(forResource: "parity_probs", withExtension: "f32", subdirectory: "Fixtures/Parity"))
+        let crops = [UInt8](try Data(contentsOf: cropsURL))
+        let probsData = try Data(contentsOf: probsURL)
+        let classes = PieceNet.classCount, imageBytes = PieceNet.inputSize * PieceNet.inputSize * 3
+        let n = crops.count / imageBytes
+        XCTAssertEqual(n, 32)
+        XCTAssertEqual(probsData.count, n * classes * 4)
+        let expected: [Float] = probsData.withUnsafeBytes { raw in
+            (0..<(n * classes)).map { Float(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self).littleEndian) }
+        }
+        let net = try XCTUnwrap(PieceNet.loadBundled())
+        var maxDiff: Float = 0
+        for i in 0..<n {
+            let probs = net.predict(Array(crops[(i * imageBytes)..<((i + 1) * imageBytes)]))
+            for c in 0..<classes { maxDiff = max(maxDiff, abs(probs[c] - expected[i * classes + c])) }
+        }
+        print("PARITY max abs diff: \(maxDiff)")
+        XCTAssertLessThan(maxDiff, 1e-3)
+    }
+
     func testRejectsImageWithoutBoard() async throws {
         let ctx = try XCTUnwrap(CGContext(data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
                                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
