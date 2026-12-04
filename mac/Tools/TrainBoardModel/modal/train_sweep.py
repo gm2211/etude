@@ -2,6 +2,8 @@
 
     modal run train_sweep.py::score      --bin <path/to/PieceNet.bin>        # score any PNET file
     modal run train_sweep.py::parity     --bin <PieceNet.bin> --out <dir>    # write the Swift parity fixtures
+    modal run train_sweep.py::score_real --bin <PieceNet.bin>                # real screenshots (volume /real-v1)
+    modal run train_sweep.py::score_real --sweep <sweep-name>                # every PieceNet.bin of a sweep
     modal run train_sweep.py::sweep      --only baseline                     # one config
     modal run train_sweep.py::sweep                                          # full sweep
 """
@@ -26,6 +28,7 @@ image = (
 # GPU for training. Set ETUDE_GPU=none to run score/parity only (e.g. on a workspace without GPU billing).
 GPU = None if os.environ.get("ETUDE_GPU", "L4").lower() == "none" else os.environ.get("ETUDE_GPU", "L4")
 
+REAL_DIR = "/data/real-v1"  # real-screenshot crops dumped by `swift test` (see README); local-only groups included
 DATA_DIR = "/data/v1"  # where `modal volume put etude-piecenet-data <dump> /v1` puts the dump
 SHARD_SAMPLES = 52_000  # 4000 per class x 13; the real count comes from meta.json
 SPLIT = {"tiny": 1, "small": 2, "full": 10}  # shards used
@@ -246,6 +249,73 @@ def export_parity(data: bytes, data_dir: str = DATA_DIR, n: int = 32) -> tuple:
     return crops.cpu().numpy().tobytes(), probs.cpu().numpy().astype("<f4").tobytes(), hy[idx].cpu().tolist()
 
 
+def _score_real_model(model, real_dir=REAL_DIR):
+    """Scores a model on the real-screenshot crops with the same aggregation as Swift's SquareClassifier: the softmax
+    probabilities of the `crops_per_square` crops of a square are averaged, the prediction is the argmax of that mean.
+    No position validator is applied (the Swift test reports the raw classifier count too). Returns {} when the crops
+    are not uploaded."""
+    import numpy as np
+    import torch
+
+    from piecenet import CLASS_LABELS, prepare
+
+    if not os.path.exists(f"{real_dir}/meta.json"):
+        return {}
+    meta = json.load(open(f"{real_dir}/meta.json"))
+    assert meta["classes"] == CLASS_LABELS, "class order of the real crops differs from the model"
+    k = meta["crops_per_square"]
+    out = {}
+    for group, info in sorted(meta["groups"].items()):
+        ya = np.fromfile(f"{real_dir}/{group}.lbl", dtype=np.uint8)
+        if len(ya) == 0:
+            continue
+        xa = np.fromfile(f"{real_dir}/{group}.u8", dtype=np.uint8).reshape(len(ya), 64, 64, 3)
+        probs = []
+        with torch.no_grad():
+            for i in range(0, len(ya), 500):
+                probs.append(torch.softmax(model(prepare(torch.from_numpy(xa[i : i + 500]))).float(), dim=1))
+        probs = torch.cat(probs).view(-1, k, len(CLASS_LABELS)).mean(1)  # [squares, classes]
+        pred = probs.argmax(1).numpy()
+        exp = ya.reshape(-1, k)[:, 0]
+        assert (ya.reshape(-1, k) == exp[:, None]).all(), "labels must repeat for every crop of a square"
+        wrong = pred != exp
+        per_class = {c: [int(wrong[exp == i].sum()), int((exp == i).sum())] for i, c in enumerate(CLASS_LABELS)}
+        conf = {}
+        for e, g in zip(exp[wrong], pred[wrong]):
+            key = f"{CLASS_LABELS[e]}->{CLASS_LABELS[g]}"
+            conf[key] = conf.get(key, 0) + 1
+        out[group] = dict(boards=len(info["images"]), not_located=info["not_located"], squares=int(len(exp)),
+                          wrong=int(wrong.sum()), per_class=per_class,
+                          confusions=dict(sorted(conf.items(), key=lambda kv: -kv[1])[:15]))
+    return out
+
+
+@app.function(image=image, cpu=8, timeout=1800, volumes={"/data": data_vol, "/runs": runs_vol})
+def score_real_bin(data: bytes = b"", vol_path: str = "", sweep: str = "") -> dict:
+    """Real-screenshot scores of one PNET file (bytes, or a path in the runs volume) or of every PieceNet.bin under
+    /runs/<sweep>/ (keyed by config directory name). Empty groups when /real-v1 has not been uploaded."""
+    import glob
+
+    from piecenet import read_pnet
+
+    if sweep:
+        runs_vol.reload()
+        return {os.path.basename(os.path.dirname(f)): _score_real_model(read_pnet(open(f, "rb").read()))
+                for f in sorted(glob.glob(f"/runs/{sweep}/*/PieceNet.bin"))}
+    if not data:
+        data = open(vol_path, "rb").read()
+    return {"": _score_real_model(read_pnet(data))}
+
+
+def _print_real(scores):
+    for group, r in scores.items():
+        missed = f"; NOT LOCATED: {', '.join(r['not_located'])}" if r["not_located"] else ""
+        print(f"\n{group}: {r['wrong']} wrong squares of {r['squares']} ({r['boards']} boards located{missed})")
+        worst = [(c, w, n) for c, (w, n) in r["per_class"].items() if w]
+        print("  per class (wrong/total): " + ", ".join(f"{c} {w}/{n}" for c, w, n in sorted(worst, key=lambda t: -t[1])))
+        print("  confusions (expected->got): " + ", ".join(f"{k} x{v}" for k, v in r["confusions"].items()))
+
+
 def make_configs(sweep):
     cfgs = [dict(BASE_CFG, sweep=sweep, id="baseline", optim="adam_legacy", size="small", aug="off", label_smoothing=0.0)]
     for size in ("small", "full"):
@@ -261,6 +331,20 @@ def score(bin: str = "", vol_path: str = "", data_dir: str = DATA_DIR):
     r = score_bin.remote(data, vol_path, data_dir)
     print(json.dumps({k: v for k, v in r.items() if k != "heldout_confusion"}, indent=1))
     print(f"held-out accuracy {r['heldout_acc']:.4f}   seen accuracy {r['seen_acc']:.4f}")
+
+
+@app.local_entrypoint()
+def score_real(bin: str = "", vol_path: str = "", sweep: str = ""):
+    """Wrong squares per group and per class on the real screenshots (volume etude-piecenet-data, /real-v1)."""
+    if not (bin or vol_path or sweep):
+        raise SystemExit("give --bin <PieceNet.bin>, --vol-path <path in the runs volume> or --sweep <sweep name>")
+    r = score_real_bin.remote(open(bin, "rb").read() if bin else b"", vol_path, sweep)
+    if not r or not any(r.values()):
+        raise SystemExit("no real-screenshot crops (or no PieceNet.bin found); upload crops with "
+                         "`modal volume put etude-piecenet-data <dir> /real-v1`")
+    for name, scores in r.items():
+        print(f"\n=== {name or bin or vol_path} ===")
+        _print_real(scores)
 
 
 @app.local_entrypoint()
@@ -289,10 +373,17 @@ def sweep(name: str = "", only: str = "", data_dir: str = DATA_DIR):
     for r in results:
         if not isinstance(r, dict):
             print("FAILED:", repr(r))
-    ok.sort(key=lambda r: -r["heldout_acc"])
-    print(f"\n{'config':28s} {'held-out':>9s} {'seen':>8s} {'train s':>8s}")
+    real = score_real_bin.remote(b"", "", name) if ok else {}  # groups empty unless /real-v1 exists
     for r in ok:
-        print(f"{r['id']:28s} {r['heldout_acc']:9.4f} {r['seen_acc']:8.4f} {r['train_s']:8.0f}")
+        r["real"] = {g: v["wrong"] for g, v in real.get(r["id"], {}).items()}
+    groups = sorted({g for r in ok for g in r["real"]})
+    # real wrong squares (summed over groups) first, then held-out accuracy; held-out only without /real-v1
+    ok.sort(key=lambda r: (sum(r["real"].values()), -r["heldout_acc"]))
+    head = f"{'config':28s} {'held-out':>9s} {'seen':>8s} {'train s':>8s}" + "".join(f" {g[:14]:>14s}" for g in groups)
+    print("\n" + head + ("   (real columns: wrong squares)" if groups else ""))
+    for r in ok:
+        print(f"{r['id']:28s} {r['heldout_acc']:9.4f} {r['seen_acc']:8.4f} {r['train_s']:8.0f}"
+              + "".join(f" {r['real'].get(g, -1):14d}" for g in groups))
     gpu_s = sum(r["train_s"] + r["load_s"] for r in ok)
     print(f"\nwall clock {wall:.0f}s, GPU time about {gpu_s / 3600:.2f} h (train+load, L4)")
     if ok:

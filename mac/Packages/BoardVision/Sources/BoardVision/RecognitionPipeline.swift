@@ -9,12 +9,18 @@ enum RecognitionPipeline {
 
     private static let net: PieceNet? = PieceNet.loadBundled()
 
+    /// Board localization shared by `run` and the evaluation tests: the analysis raster, the grid found in it and the
+    /// board geometry in original image pixels.
+    static func locate(_ image: CGImage) -> (RasterImage, BoardGrid, BoardGeometry)? {
+        guard let raster = RasterImage(image, maxDimension: analysisSize),
+              let grid = BoardLocator(raster).locate() else { return nil }
+        let k = raster.scale
+        return (raster, grid, BoardGeometry(x0: grid.x0 / k, y0: grid.y0 / k, side: grid.s / k))
+    }
+
     static func run(_ image: CGImage) throws -> RecognizedBoard {
         guard let net else { throw BoardRecognitionError.modelUnavailable }
-        guard let raster = RasterImage(image, maxDimension: analysisSize),
-              let grid = BoardLocator(raster).locate() else { throw BoardRecognitionError.boardNotFound }
-        let k = raster.scale
-        let geometry = BoardGeometry(x0: grid.x0 / k, y0: grid.y0 / k, side: grid.s / k)
+        guard let (raster, grid, geometry) = locate(image) else { throw BoardRecognitionError.boardNotFound }
 
         // Classify squares as drawn (image orientation, row 0 = top).
         let probs = SquareClassifier.classify(image, geometry: geometry, net: net)

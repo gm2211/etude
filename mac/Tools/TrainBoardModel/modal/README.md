@@ -70,3 +70,38 @@ ETUDE_GPU=none modal run train_sweep.py::parity --bin <new PieceNet.bin> --out .
 committed fixtures match the shipped weights.
 
 When done, delete the local dump and lila checkout.
+
+## 6. Score on real screenshots
+
+`Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoards` (committed, openly licensed lichess piece sets) and
+`RealBoardsLocal` (**local only and gitignored**: chess.com and non-open piece sets; never commit or publish it) hold real
+browser screenshots with a `.json` sidecar each (`fen`, `bottom`). `testRealBoards` runs the full pipeline on them and
+prints one line per image plus totals for the groups `lichess-open`, `lichess-unseen` and `chesscom`. Only
+`lichess-open` is asserted; a missing `RealBoardsLocal` is skipped.
+
+Re-dump the crops the network sees (same crop function and scales as `SquareClassifier`: 3 window scales per square) and
+upload them:
+
+```
+cd mac/Packages/BoardVision
+D=$(mktemp -d /tmp/etude-real-XXXX)
+ETUDE_DUMP_REAL_CROPS=$D ~/.claude/bin/safe-run.sh -C $PWD --env ETUDE_DUMP_REAL_CROPS --allow-write $D -- swift test --filter testRealBoards
+modal volume rm -r etude-piecenet-data /real-v1   # only when replacing an earlier upload
+modal volume put etude-piecenet-data $D /real-v1
+rm -rf $D
+```
+
+Each group is `<group>.u8` (uint8 NHWC 64x64x3) and `<group>.lbl` (one class id per crop, class order of `v1/meta.json`),
+plus `meta.json` (image names, crops per square, aggregation, boards the locator missed). The crops of a square are
+averaged as softmax probabilities and the argmax is the prediction, exactly as Swift does before the position validator.
+The private volume may hold the local-only groups; do not copy them anywhere public.
+
+```
+ETUDE_GPU=none modal run train_sweep.py::score_real --bin <PieceNet.bin>        # one file
+ETUDE_GPU=none modal run train_sweep.py::score_real --sweep <sweep name>        # every PieceNet.bin of a sweep
+```
+
+This prints wrong squares per group and per class and the top confusions. The sweep leaderboard adds one column per
+group with real wrong squares when `/real-v1` exists and sorts by their sum first, then held-out accuracy. Re-dump and
+re-upload whenever the fixtures or the crop code change; the crops depend on the board locator, so a locator change
+needs a re-dump too.
