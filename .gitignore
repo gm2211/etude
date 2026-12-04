@@ -11,3 +11,5 @@ mac/Tools/TrainBoardModel/dataset/
 *.tfstate.backup
 infra/.terraform/
 infra/tfplan
+mac/Tools/TrainBoardModel/dump*/
+__pycache__/
