@@ -32,3 +32,12 @@ The `cm-chessboard@8.7.0` npm package was fetched but its `standard.svg` is the 
 above, and its `staunty` sprite is a sadsnake1 set (CC BY-NC-SA), so nothing from it is used.
 
 Board themes (colours) are original/simple colour pairs inspired by common site themes; no site assets are used.
+
+## Real-screenshot fixtures
+
+`Tests/BoardVisionTests/Fixtures/RealBoards` holds screenshots of the lichess.org analysis board (an AGPL site; the
+piece sets shown are those listed above: cburnett, merida, rhosgfx, mpchess, pirouetti, fantasy, celtic, chessnut),
+captured 2026-12-04, each with a `.json` sidecar (FEN placement and the colour at the bottom of the screen).
+Screenshots of chess.com and of piece sets that are not openly licensed (alpha, staunty, companion, maestro, cardinal,
+gioco, textured boards) are deliberately not committed: they live in the gitignored `Fixtures/RealBoardsLocal` folder
+on the developer's machine.

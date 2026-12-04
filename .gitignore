@@ -13,3 +13,6 @@ infra/.terraform/
 infra/tfplan
 mac/Tools/TrainBoardModel/dump*/
 __pycache__/
+
+# Real screenshots with proprietary or non-open artwork: local only, never committed
+mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoardsLocal/

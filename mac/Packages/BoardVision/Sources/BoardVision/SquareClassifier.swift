@@ -66,9 +66,9 @@ enum SquareClassifier {
         return ctx.makeImage() ?? image
     }
 
-    /// Class probabilities for all 64 cells, indexed `[row * 8 + file]` in image orientation (row 0 = top).
-    static func classify(_ source: CGImage, geometry: BoardGeometry, net: PieceNet) -> [[Float]] {
-        let image = decoded(source)
+    /// The crops fed to the network for all 64 cells of `decoded` (see `decoded(_:)`), cell-major and scale-minor:
+    /// index `(row * 8 + file) * windowScales.count + k` is cell (row, file) at `windowScales[k]`.
+    static func windowCrops(_ decoded: CGImage, geometry: BoardGeometry) -> [[UInt8]] {
         var crops: [[UInt8]] = []
         crops.reserveCapacity(64 * windowScales.count)
         for row in 0..<8 {
@@ -76,10 +76,16 @@ enum SquareClassifier {
                 let cell = geometry.cell(file: file, row: row)
                 for f in windowScales {
                     let d = (f - 1) / 2 * cell.width
-                    crops.append(crop(image, cell: cell.insetBy(dx: -d, dy: -d)))
+                    crops.append(crop(decoded, cell: cell.insetBy(dx: -d, dy: -d)))
                 }
             }
         }
+        return crops
+    }
+
+    /// Class probabilities for all 64 cells, indexed `[row * 8 + file]` in image orientation (row 0 = top).
+    static func classify(_ source: CGImage, geometry: BoardGeometry, net: PieceNet) -> [[Float]] {
+        let crops = windowCrops(decoded(source), geometry: geometry)
         let results = ResultBox(count: crops.count)
         crops.withUnsafeBufferPointer { cropsPtr in
             nonisolated(unsafe) let cp = cropsPtr
