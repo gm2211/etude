@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import ChessCore
+#if os(iOS)
+import PhotosUI
+#endif
 
 struct ImportSheet: View {
     @Environment(AppModel.self) private var app
@@ -39,8 +42,12 @@ struct ImportSheet: View {
                 ScrollView { tabContent }
             }
         }
+        #if os(macOS)
         .frame(width: 700)
         .fixedSize(horizontal: false, vertical: true)
+        #else
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        #endif
         .background(Theme.surface)
         .fileImporter(isPresented: Binding(get: { picker != nil }, set: { if !$0 { picker = nil } }),
                       allowedContentTypes: picker == .image ? [.image] : Self.pgnTypes) { result in
@@ -101,7 +108,7 @@ private struct PGNTab: View {
                         .padding(.horizontal, 11).padding(.vertical, 14).allowsHitTesting(false)
                 }
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 Button("Paste from clipboard") {
                     if let s = Pasteboard.string { importer.pgnText = s }
                     else { app.showToast("The clipboard has no text.") }
@@ -249,6 +256,21 @@ private struct ScreenshotTab: View {
     let chooseImage: () -> Void
     let close: () -> Void
     @State private var dropOver = false
+    #if os(iOS)
+    @State private var photo: PhotosPickerItem?
+
+    private func load(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        photo = nil
+        Task {
+            if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                app.importer.recognize(image: image)
+            } else {
+                app.showToast("That image could not be read.")
+            }
+        }
+    }
+    #endif
 
     var body: some View {
         let importer = app.importer
@@ -266,10 +288,23 @@ private struct ScreenshotTab: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 10) {
                 Image(systemName: "photo.on.rectangle.angled").font(.system(size: 30)).foregroundStyle(Theme.ink2)
+                #if os(macOS)
                 Text("**Paste a board screenshot (\u{2318}V)**").font(.system(size: 14))
                 Text("or drop an image file here. You can paste anywhere in Chess Lens.")
                     .font(.system(size: 13)).foregroundStyle(Theme.ink3)
                 Button("Choose image\u{2026}", action: chooseImage).buttonStyle(QuietButtonStyle())
+                #else
+                Text("**Read a board from a screenshot**").font(.system(size: 15))
+                Text("Paste one, or pick it from Photos or Files.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.ink3).multilineTextAlignment(.center)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    Button("Paste") { app.handlePasteboard() }
+                    PhotosPicker(selection: $photo, matching: .screenshots) { Text("Photos\u{2026}") }
+                    Button("Files\u{2026}", action: chooseImage)
+                }
+                .buttonStyle(QuietButtonStyle())
+                .onChange(of: photo) { _, item in load(item) }
+                #endif
             }
             .foregroundStyle(Theme.ink2)
             .frame(maxWidth: .infinity).padding(.vertical, 28).padding(.horizontal, 16)
@@ -283,7 +318,7 @@ private struct ScreenshotTab: View {
                 }
                 return true
             }
-            Text("Chess Lens reads the pieces on your Mac, then you check and correct the result before anything is loaded.")
+            Text("\(Platform.appName) reads the pieces on your \(Platform.deviceName), then you check and correct the result before anything is loaded.")
                 .font(.system(size: 13)).foregroundStyle(Theme.ink3)
             Button("Set up a position by hand") { app.importer.startManualDraft() }.buttonStyle(QuietButtonStyle())
         }
@@ -310,7 +345,7 @@ private struct ScreenshotTab: View {
                 Button("Try another image", action: chooseImage).buttonStyle(QuietButtonStyle())
                 Button("Set up a position by hand") { app.importer.startManualDraft() }.buttonStyle(QuietButtonStyle())
             }
-            Text("Everything else in Chess Lens works without screenshot reading: paste a PGN or FEN, or set up a position by hand.")
+            Text("Everything else in \(Platform.appName) works without screenshot reading: paste a PGN or FEN, or set up a position by hand.")
                 .font(.system(size: 13)).foregroundStyle(Theme.ink3)
         }
     }
@@ -376,6 +411,7 @@ struct PositionEditor: View {
     private enum Tool: Hashable { case none, erase, piece(Piece) }
     @State private var tool: Tool = .none
     @State private var placementText = ""
+    @Environment(\.isCompactWidth) private var compact
 
     private func edit(_ change: (inout ScreenshotDraft) -> Void) {
         var d = draft
@@ -410,11 +446,13 @@ struct PositionEditor: View {
                        ? "Check the pieces against your image and fix anything that's off."
                        : "Outlined squares were hard to read. Check them against your image.")
             }
-            HStack(alignment: .top, spacing: 16) {
+            let columns = compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                                  : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            columns {
                 VStack(alignment: .leading, spacing: 8) {
                     MiniBoard(board: draft.board, flipped: draft.blackAtBottom, uncertain: draft.uncertain,
                               onTap: { tap($0) }, onSecondaryTap: { erase($0) })
-                    .frame(width: 250, height: 250)
+                    .frame(width: compact ? 300 : 250, height: compact ? 300 : 250)
                     if let img = image {
                         Image(platformImage: img).resizable().scaledToFit().frame(maxWidth: 120, maxHeight: 90)
                             .clipShape(RoundedRectangle(cornerRadius: 3))
@@ -452,8 +490,9 @@ struct PositionEditor: View {
                     }.buttonStyle(QuietButtonStyle())
                 }
             }
-            Text(image != nil ? "Pick a piece, then click squares to fix mistakes."
-                              : "Pick a piece, then click squares to place it. Click it again or right-click to remove.")
+            Text(image != nil ? "Pick a piece, then \(Platform.isMac ? "click" : "tap") squares to fix mistakes."
+                 : Platform.isMac ? "Pick a piece, then click squares to place it. Click it again or right-click to remove."
+                                  : "Pick a piece, then tap squares to place it. Tap it again or long-press to remove.")
                 .font(.system(size: 13)).foregroundStyle(Theme.ink3)
             palette
             if let validation { Notice(kind: .error, text: validation + ".") }
@@ -492,20 +531,37 @@ struct PositionEditor: View {
     }
 
     private var palette: some View {
-        let pieces: [Piece] = [Side.white, .black].flatMap { c in [PieceType.king, .queen, .rook, .bishop, .knight, .pawn].map { Piece(c, $0) } }
-        return HStack(spacing: 2) {
-            ForEach(pieces, id: \.self) { p in
-                Button { tool = (tool == .piece(p)) ? .none : .piece(p) } label: {
-                    Image(p.assetName).resizable().padding(2).frame(width: 34, height: 34)
-                        .background(tool == .piece(p) ? Theme.hlSel : Theme.sqL, in: RoundedRectangle(cornerRadius: 3))
-                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(tool == .piece(p) ? Theme.accent : Theme.line, lineWidth: tool == .piece(p) ? 2 : 1))
-                }.buttonStyle(.plain).accessibilityLabel(p.assetName)
+        let white = [PieceType.king, .queen, .rook, .bishop, .knight, .pawn].map { Piece(.white, $0) }
+        let black = white.map { Piece(.black, $0.type) }
+        return Group {
+            if compact {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 2) { pieceButtons(white) }
+                    HStack(spacing: 2) { pieceButtons(black); eraseButton }
+                }
+            } else {
+                HStack(spacing: 2) { pieceButtons(white + black); eraseButton }
             }
-            Button { tool = (tool == .erase) ? .none : .erase } label: {
-                Text("Erase").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 8).frame(height: 34)
-                    .background(tool == .erase ? Theme.hlSel : Theme.surface, in: RoundedRectangle(cornerRadius: 3))
-                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(tool == .erase ? Theme.accent : Theme.line, lineWidth: tool == .erase ? 2 : 1))
-            }.buttonStyle(.plain)
         }
+    }
+
+    private var cell: CGFloat { Platform.isMac ? 34 : 42 }
+
+    private func pieceButtons(_ pieces: [Piece]) -> some View {
+        ForEach(pieces, id: \.self) { p in
+            Button { tool = (tool == .piece(p)) ? .none : .piece(p) } label: {
+                Image(p.assetName).resizable().padding(2).frame(width: cell, height: cell)
+                    .background(tool == .piece(p) ? Theme.hlSel : Theme.sqL, in: RoundedRectangle(cornerRadius: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(tool == .piece(p) ? Theme.accent : Theme.line, lineWidth: tool == .piece(p) ? 2 : 1))
+            }.buttonStyle(.plain).accessibilityLabel(p.assetName)
+        }
+    }
+
+    private var eraseButton: some View {
+        Button { tool = (tool == .erase) ? .none : .erase } label: {
+            Text("Erase").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 8).frame(height: cell)
+                .background(tool == .erase ? Theme.hlSel : Theme.surface, in: RoundedRectangle(cornerRadius: 3))
+                .overlay(RoundedRectangle(cornerRadius: 3).stroke(tool == .erase ? Theme.accent : Theme.line, lineWidth: tool == .erase ? 2 : 1))
+        }.buttonStyle(.plain)
     }
 }

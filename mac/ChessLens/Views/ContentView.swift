@@ -98,11 +98,15 @@ struct MainSplit: View {
 
 struct BoardColumn: View {
     @Environment(AppModel.self) private var app
+    #if os(iOS)
+    @State private var controlsHeight: CGFloat = 0
+    #endif
 
     var body: some View {
+        #if os(macOS)
         VStack(spacing: 12) {
             GeometryReader { geo in
-                let side = max(160, min(geo.size.height - (app.video == nil ? 0 : VideoChrome.bannerHeight + 6), geo.size.width - BoardStage.barWidth - BoardStage.gap))
+                let side = max(160, min(geo.size.height - banner, geo.size.width - BoardStage.barWidth - BoardStage.gap))
                 BoardStage(side: side)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -111,7 +115,26 @@ struct BoardColumn: View {
         .padding(.horizontal, 18)
         .padding(.top, 14)
         .padding(.bottom, 16)
+        #else
+        // A tall column (iPad portrait) keeps the board and its controls together, centred, instead of leaving the
+        // navigation row stranded at the bottom.
+        GeometryReader { geo in
+            let side = max(160, min(geo.size.height - controlsHeight - 12 - banner,
+                                    geo.size.width - BoardStage.barWidth - BoardStage.gap))
+            VStack(spacing: 12) {
+                BoardStage(side: side)
+                VStack(spacing: 12) { BoardControls() }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
+        #endif
     }
+
+    private var banner: CGFloat { app.video == nil ? 0 : VideoChrome.bannerHeight + 6 }
 }
 
 /// Everything under the board: move navigation, the play banner, the video's caption and player bar, the lesson bar

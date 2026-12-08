@@ -1,7 +1,7 @@
 import SwiftUI
 import ChessCore
 
-/// Deterministic screens for screenshots: `-snapshot <name> [-snapshotScheme dark|light]`.
+/// Deterministic screens for screenshots: `-snapshot <name> [-snapshotScheme dark|light] [-snapshotOrientation landscape|portrait]`.
 ///
 /// The model is headless (the Opera Game, nothing read from or written to the saved game) and the data is canned:
 /// the review, the AI's video script and the Ask exchange come from `Fixture`; only the engine (when the build has
@@ -41,6 +41,8 @@ struct SnapshotStage {
 
     func stage(_ app: AppModel, _ ui: IOSUI) async {
         GameVideo.muted = true
+        AskDrawer.focusesOnOpen = false
+        await Self.rotate()
         switch name {
         case .empty:
             app.loadGame(Game())
@@ -98,6 +100,24 @@ struct SnapshotStage {
             UserDefaults.standard.set(tab, forKey: SettingsTab.key)
             try? await Task.sleep(for: .milliseconds(300))
             app.showSettings = true
+        }
+    }
+
+    /// `-snapshotOrientation landscape|portrait` turns the window before staging (simctl cannot rotate a device).
+    private static func rotate() async {
+        let mask: UIInterfaceOrientationMask
+        switch UserDefaults.standard.string(forKey: "snapshotOrientation") {
+        case "landscape": mask = .landscapeRight
+        case "portrait": mask = .portrait
+        default: return
+        }
+        for _ in 0..<20 {
+            if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { print("snapshot: rotate failed: \($0)") }
+                try? await Task.sleep(for: .milliseconds(500))
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 

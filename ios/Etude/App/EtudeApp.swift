@@ -11,11 +11,19 @@ struct EtudeApp: App {
     @State private var model: AppModel
     @State private var ui = IOSUI()
     private let snapshot = SnapshotStage.requested
+    /// `-verify <name>` (debug builds): see VerifyStage.
+    private static var verifying: Bool {
+        #if DEBUG
+        VerifyStage.requested != nil
+        #else
+        false
+        #endif
+    }
 
     init() {
         // Writing to a dead engine must not kill the app.
         signal(SIGPIPE, SIG_IGN)
-        _model = State(initialValue: AppModel(headless: SnapshotStage.requested != nil))
+        _model = State(initialValue: AppModel(headless: SnapshotStage.requested != nil || Self.verifying))
     }
 
     var body: some Scene {
@@ -27,6 +35,9 @@ struct EtudeApp: App {
                 .onOpenURL { model.handleIncomingURL($0) }
                 .task {
                     if let snapshot { await snapshot.stage(model, ui) }
+                    #if DEBUG
+                    if let verify = VerifyStage.requested { await verify.run(model) }
+                    #endif
                 }
         }
         .commands { EtudeCommands(model: model, ui: ui) }

@@ -13,7 +13,7 @@ struct EngineSettingsForm: View {
                     Text("\(c.lines)").font(.mono(13)).frame(minWidth: 22, alignment: .trailing)
                 }
             }
-            row("Analyze each position for", "Analysis stops by itself after this long and keeps its lines. Press Keep thinking to continue. It also pauses while the window is hidden or the app is in the background.") {
+            row("Analyze each position for", "Analysis stops by itself after this long and keeps its lines. Press Keep thinking to continue. It also pauses while \(Platform.isMac ? "the window is hidden or " : "")the app is in the background.") {
                 Picker("Time", selection: Binding(get: { c.budgetSeconds }, set: { v in settings.edit { $0.budgetSeconds = v } })) {
                     ForEach(EngineConfig.budgetChoices, id: \.self) { Text(EngineConfig.budgetLabel($0)).tag($0) }
                 }

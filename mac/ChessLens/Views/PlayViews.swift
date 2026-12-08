@@ -55,7 +55,14 @@ struct PlaySetupSheet: View {
             }
         }
         .padding(22)
+        #if os(macOS)
         .frame(width: 380)
+        #else
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 8)
+        .presentationDetents([.large])
+        #endif
         .background(Theme.surface)
         .onAppear { setup.userSide = app.position.turn }
     }

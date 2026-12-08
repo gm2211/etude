@@ -32,6 +32,8 @@ struct AskBar: View {
 struct AskDrawer: View {
     @Environment(AppModel.self) private var app
     @FocusState private var focused: Bool
+    /// Off for screenshots, where focusing the field would raise the on-screen keyboard.
+    @MainActor static var focusesOnOpen = true
     /// The inspector's height; the drawer never grows past it minus the room the content above needs.
     let available: Double
     /// Takes all the room it is given, with no grabber and no close button (the iPhone's Ask tab).
@@ -65,7 +67,7 @@ struct AskDrawer: View {
         .frame(height: fills ? nil : height)
         .frame(maxHeight: fills ? .infinity : nil)
         .background(Theme.surface)
-        .onAppear { if !fills { focused = true } }
+        .onAppear { if !fills && Self.focusesOnOpen { focused = true } }
         .onExitCommand { app.ask.close() }
     }
 

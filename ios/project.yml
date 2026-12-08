@@ -20,6 +20,8 @@ packages:
     path: ../mac/Packages/BoardVision
   VoiceKit:
     path: ../mac/Packages/VoiceKit
+  BYOSKit:
+    path: ../mac/Packages/BYOSKit
   StockfishKit:
     path: Packages/StockfishKit
 targets:
@@ -52,6 +54,7 @@ targets:
       - package: BoardVision
       - package: VoiceKit
       - package: StockfishKit
+      - package: BYOSKit
     postCompileScripts:
       # Stockfish runs in process (StockfishKit); its nets ship as plain files in Resources/Networks (UCIEngine picks
       # the bigger one as EvalFile by size, so they are copied, never linked), with its licence next to them.

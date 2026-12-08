@@ -10,8 +10,16 @@ struct MainToolbar: ToolbarContent {
     let wide: Bool
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            TitleBlock(title: app.title, subtitle: app.subtitle)
+        // A plain title, not a glass button: the bar's shared capsule would squeeze it to a few letters.
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: .topBarLeading) {
+                TitleBlock(title: app.title, subtitle: app.subtitle, minWidth: wide ? 260 : 170)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) {
+                TitleBlock(title: app.title, subtitle: app.subtitle, minWidth: wide ? 260 : 170)
+            }
         }
         if wide {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -103,6 +111,7 @@ struct MainToolbar: ToolbarContent {
 private struct TitleBlock: View {
     let title: String
     let subtitle: String
+    var minWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -112,7 +121,7 @@ private struct TitleBlock: View {
             }
         }
         .truncationMode(.tail)
-        .frame(maxWidth: 420, alignment: .leading)
+        .frame(minWidth: minWidth, maxWidth: 420, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

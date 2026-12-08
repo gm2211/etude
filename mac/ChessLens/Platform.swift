@@ -109,6 +109,15 @@ enum Pasteboard {
 }
 
 enum Platform {
+    /// The app's name as its sentences use it.
+    static var appName: String {
+        #if os(macOS)
+        "Chess Lens"
+        #else
+        "Étude"
+        #endif
+    }
+
     /// "Mac", "iPhone" or "iPad", for the few sentences that name the device.
     @MainActor static var deviceName: String {
         #if os(macOS)
