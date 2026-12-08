@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import os
 
 struct LoopbackRequest: Sendable {
     let method: String
@@ -32,7 +33,22 @@ struct LoopbackReply: Sendable {
 /// A one-purpose HTTP/1.1 listener on the loopback interface for an OAuth redirect. Each connection gets one
 /// request, one reply, then is closed.
 final class LoopbackServer: @unchecked Sendable {
-    struct BindFailed: Error {}
+    /// Why a listener could not be bound. `inUse` is true only when another socket holds the address.
+    struct BindFailed: Error, CustomStringConvertible {
+        var reason = "unknown"
+        var inUse = false
+        var description: String { "BindFailed(\(inUse ? "address in use" : reason))" }
+    }
+
+    static let log = Logger(subsystem: "app.chesslens.etude.byos", category: "loopback")
+
+    private static func failure(_ error: Error, host: String, port: UInt16, stage: String) -> BindFailed {
+        var inUse = false
+        if case .posix(let code)? = error as? NWError, code == .EADDRINUSE { inUse = true }
+        let reason = "\(stage): \(error)"
+        log.error("Loopback bind \(host, privacy: .public):\(port, privacy: .public) failed (\(reason, privacy: .public))")
+        return BindFailed(reason: reason, inUse: inUse)
+    }
 
     typealias Handler = @Sendable (LoopbackRequest) -> (reply: LoopbackReply, after: (@Sendable () -> Void)?)
 
@@ -47,20 +63,27 @@ final class LoopbackServer: @unchecked Sendable {
     func listen(host: String, port: UInt16) async throws -> UInt16 {
         let params = NWParameters.tcp
         params.allowLocalEndpointReuse = false
-        params.acceptLocalOnly = true
+        // Not acceptLocalOnly: in the iOS Simulator it drops connections from the loopback itself. The listener is
+        // bound to a loopback address, and accept() refuses any peer that is not one.
         let nwPort = NWEndpoint.Port(rawValue: port) ?? .any
+        // The address and port go only in the required local endpoint. Passing the port to NWListener as well
+        // makes it throw EINVAL for any fixed port (port 0 happened to work), which looked like a busy port.
         params.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(host), port: nwPort)
         let listener: NWListener
-        do { listener = try NWListener(using: params, on: nwPort) } catch { throw BindFailed() }
+        do { listener = try NWListener(using: params) } catch { throw Self.failure(error, host: host, port: port, stage: "create") }
         listener.newConnectionHandler = { [weak self] c in self?.accept(c) }
         let ready = OneShot<UInt16>()
         listener.stateUpdateHandler = { state in
             switch state {
             case .ready: ready.resolve(.success(listener.port?.rawValue ?? 0))
-            case .failed, .waiting:
-                ready.resolve(.failure(BindFailed()))
+            case .failed(let e):
+                ready.resolve(.failure(Self.failure(e, host: host, port: port, stage: "failed")))
                 listener.cancel()
-            case .cancelled: ready.resolve(.failure(BindFailed()))
+            case .waiting(let e):
+                // A listener only waits when it cannot bind; it would not recover in time for a sign-in.
+                ready.resolve(.failure(Self.failure(e, host: host, port: port, stage: "waiting")))
+                listener.cancel()
+            case .cancelled: ready.resolve(.failure(BindFailed(reason: "cancelled")))
             default: break
             }
         }
@@ -82,7 +105,21 @@ final class LoopbackServer: @unchecked Sendable {
         for c in connections.withLock({ c in defer { c = [:] }; return Array(c.values) }) { c.cancel() }
     }
 
+    static func isLoopback(_ endpoint: NWEndpoint) -> Bool {
+        guard case .hostPort(let host, _) = endpoint else { return false }
+        switch host {
+        case .ipv4(let a): return a.isLoopback
+        case .ipv6(let a): return a.isLoopback || a.asIPv4?.isLoopback == true
+        default: return false
+        }
+    }
+
     private func accept(_ c: NWConnection) {
+        guard Self.isLoopback(c.endpoint) else {
+            Self.log.error("Loopback listener refused a connection from a non-loopback peer")
+            c.cancel()
+            return
+        }
         connections.withLock { $0[ObjectIdentifier(c)] = c }
         c.stateUpdateHandler = { [weak self] state in
             switch state {

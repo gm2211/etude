@@ -114,6 +114,27 @@ extension BYOS {
             await expectError("port-in-use") { try await f.client.signIn(openBrowser: f.open) }
         }
 
+        @Test func aSecondBindOnTheSamePortIsReportedAsInUse() async throws {
+            let first = LoopbackServer { _ in (.text(200, "first"), nil) }
+            defer { first.stop() }
+            let port = try await first.listen(host: "127.0.0.1", port: 0)
+            let second = LoopbackServer { _ in (.text(200, "second"), nil) }
+            defer { second.stop() }
+            do { _ = try await second.listen(host: "127.0.0.1", port: port); Issue.record("expected a bind failure") } catch let e as LoopbackServer.BindFailed {
+                #expect(e.inUse)
+            }
+            #expect(try await realGET("http://127.0.0.1:\(port)/x").1 == "first")
+        }
+
+        @Test func onlyLoopbackPeersAreAccepted() {
+            #expect(LoopbackServer.isLoopback(.hostPort(host: "127.0.0.1", port: 1)))
+            #expect(LoopbackServer.isLoopback(.hostPort(host: "::1", port: 1)))
+            #expect(LoopbackServer.isLoopback(.hostPort(host: "::ffff:127.0.0.1", port: 1)))
+            #expect(!LoopbackServer.isLoopback(.hostPort(host: "192.168.1.20", port: 1)))
+            #expect(!LoopbackServer.isLoopback(.hostPort(host: "fe80::1", port: 1)))
+            #expect(!LoopbackServer.isLoopback(.hostPort(host: "localhost", port: 1)))
+        }
+
         @Test func cancelingSignInClosesTheListener() async throws {
             let f = ClaudeFixture(callback: nil)
             let t = Task { try await f.client.signIn(openBrowser: f.open) }

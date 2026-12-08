@@ -287,6 +287,8 @@ final class ClaudeClient: Sendable {
             let port: UInt16
             do { port = try await server.listen(host: "127.0.0.1", port: loopbackPort) } catch {
                 try ClaudeError.checkCancel()
+                let why = (error as? LoopbackServer.BindFailed).map { $0.inUse ? "address in use" : $0.reason } ?? "\(error)"
+                LoopbackServer.log.notice("Claude sign-in falls back to paste-code: port \(self.loopbackPort, privacy: .public) unavailable (\(why, privacy: .public))")
                 throw ClaudeError("port-in-use")
             }
             boundPort.withLock { $0 = port }
