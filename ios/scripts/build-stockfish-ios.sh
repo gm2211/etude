@@ -9,7 +9,7 @@
 # Env:
 #   SF_DEVICE_DOTPROD=1  build the device slice WITH (default: without) the ARMv8.2 dot-product instructions. They are missing
 #                        on A12 (iPhone XS/XR), which iOS 17 and 18 still support; with them that chip crashes
-#                        on the first evaluation. Default 1 (same instruction set as the Mac's apple-silicon build).
+#                        on the first evaluation. Default 0, so the device build runs on every chip iOS 17 supports.
 #   SAFE_RUN=<path>      sandbox wrapper (default ~/.claude/bin/safe-run.sh); compiles run inside it when present.
 #
 # The source is the official sf_18 tag plus ios/Stockfish/sf18-inprocess.patch (applied once; re-running is safe).
