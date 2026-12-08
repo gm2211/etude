@@ -151,6 +151,28 @@ extension BYOS {
             #expect(chat.header("HTTP-Referer") == "https://github.com/gm2211/etude" && chat.header("X-OpenRouter-Title") == "Étude")
         }
 
+        @Test func keysAreCheckedWhereTheModelListIsPublic() async throws {
+            // OpenRouter's and Hugging Face's model lists answer 200 for any key; validation asks an endpoint that needs one.
+            let stub = Stub { r in
+                let ok = r.header("Authorization") == "Bearer good"
+                if r.url.absoluteString == "https://openrouter.ai/api/v1/key" || r.url.absoluteString == CompatibleProvider.huggingFaceWhoAmI {
+                    return ok ? .json(["data": [String: Any]()]) : .json(["error": ["message": "bad"]], status: 401)
+                }
+                return .json(["data": [["id": "m", "supported_parameters": ["tools"]]]])
+            }
+            let or = OpenRouterProvider(http: http(stub), appTitle: "Étude", referer: "r")
+            let hf = CompatibleProvider(http: http(stub), baseURL: CloudEndpoint.huggingFaceBase, keyCheckURL: CompatibleProvider.huggingFaceWhoAmI)
+            #expect(try await or.validate("good").map(\.id) == ["m"])
+            #expect(try await hf.validate("good").map(\.id) == ["m"])
+            let e1 = await errorOf { try await or.validate("bad") }
+            #expect(e1?.status == 401 && e1?.openRouterAuth == true)
+            #expect(await errorOf { try await hf.validate("bad") }?.status == 401)
+            #expect(try await or.listModels("bad").count == 1)
+            let before = stub.recorded.count
+            _ = try await CompatibleProvider(http: http(stub), baseURL: CloudEndpoint.groqBase).validate("bad")
+            #expect(stub.recorded.count == before + 1 && stub.recorded.last?.path.hasSuffix("/models") == true)
+        }
+
         @Test func consumerStoppingEarlyCancelsTheRequest() async throws {
             let stub = Stub { _ in var r = StubResponse.text(sse([["choices": [["delta": ["content": "first"]]]]])); r.hang = true; return r }
             let p = CompatibleProvider(http: http(stub), baseURL: CloudEndpoint.groqBase)

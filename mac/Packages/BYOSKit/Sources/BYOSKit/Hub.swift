@@ -37,7 +37,8 @@ public actor BYOSHub {
             KeyedAdapter(id: "huggingface", name: "Hugging Face", authKind: "apiKey",
                          setupText: "Create a fine-grained access token with Inference Providers permission.",
                          setupURL: "https://huggingface.co/settings/tokens",
-                         provider: CompatibleProvider(http: http, baseURL: CloudEndpoint.huggingFaceBase), store: store),
+                         provider: CompatibleProvider(http: http, baseURL: CloudEndpoint.huggingFaceBase, keyCheckURL: CompatibleProvider.huggingFaceWhoAmI),
+                         store: store),
         ]
     }
 

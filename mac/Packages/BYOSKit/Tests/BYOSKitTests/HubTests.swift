@@ -40,6 +40,9 @@ private final class HubFixture: @unchecked Sendable {
             return .json(["access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 3600, "account": ["email_address": "me@example.test"]])
         }
         let t = token(r)
+        if url == "https://openrouter.ai/api/v1/key" || url == CompatibleProvider.huggingFaceWhoAmI {
+            return accepted.current.contains(t) ? .json(["data": ["label": "k"]]) : .json(["error": ["message": "No auth credentials found"]], status: 401)
+        }
         if r.path.hasSuffix("/models") {
             guard accepted.current.contains(t) else { return .json(["error": ["message": "Incorrect API key \(t)"]], status: 401) }
             if r.url.host == "openrouter.ai" {

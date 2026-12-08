@@ -221,7 +221,7 @@ struct KeyedAdapter: ProviderAdapter {
         if key.isEmpty || key.utf16.count > 512 || JS.hasWhitespace(key) { throw BYOSError.badRequest("Paste a valid API key.") }
         // A cheap authenticated call proves the key works before it is stored.
         let models: [BYOSModel]
-        do { models = try await provider.listModels(key) } catch {
+        do { models = try await provider.validate(key) } catch {
             let err = wrap(error, [key])
             if err.code == "canceled" { throw err }
             throw BYOSError(code: "auth-failed", message: JS.prefixUTF16("\(name) did not accept that key. \(err.message)", 240))

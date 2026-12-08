@@ -15,6 +15,20 @@ enum ChatEvent: Sendable, Equatable {
 protocol KeyProvider: Sendable {
     func listModels(_ key: String) async throws -> [BYOSModel]
     func stream(_ key: String, model: String, messages: [ChatMessage], onEvent: @Sendable (ChatEvent) -> Void) async throws
+    /// Proves a pasted key works before it is stored, and returns the models it reaches.
+    func validate(_ key: String) async throws -> [BYOSModel]
+}
+
+extension KeyProvider {
+    func validate(_ key: String) async throws -> [BYOSModel] { try await listModels(key) }
+}
+
+/// Checks a key against an endpoint that requires one. Some model lists (OpenRouter, Hugging Face's router) are
+/// public and answer 200 for any key, so they cannot tell a bad key from a good one.
+func checkKey(_ http: HTTP, _ url: String, _ key: String, rejected: String, failed: String, openRouterAuth: Bool = false) async throws {
+    let r = try await http.send(HTTP.request(url, headers: ["Authorization": "Bearer \(key)"]))
+    if r.status == 401 || r.status == 403 { throw ProviderRequestError(message: rejected, status: r.status, openRouterAuth: openRouterAuth) }
+    guard r.ok else { throw ProviderRequestError(message: ProviderErrors.safeText(r.json, credential: key) ?? failed, status: r.status) }
 }
 
 /// The failure kinds byos classifyProviderError sorts errors into.
@@ -207,6 +221,12 @@ struct OpenRouterProvider: KeyProvider {
         return sorted.map { BYOSModel(id: $0.element.id, name: $0.element.name) }
     }
 
+    func validate(_ key: String) async throws -> [BYOSModel] {
+        try await checkKey(http, "\(CloudEndpoint.openRouterBase)/key", key, rejected: "OpenRouter rejected this key. Reconnect your OpenRouter account.",
+                           failed: "Could not check the OpenRouter key.", openRouterAuth: true)
+        return try await listModels(key)
+    }
+
     func stream(_ key: String, model: String, messages: [ChatMessage], onEvent: @Sendable (ChatEvent) -> Void) async throws {
         let endpoint = CloudEndpoint(baseURL: CloudEndpoint.openRouterBase, apiKey: key, headers: ["HTTP-Referer": referer, "X-OpenRouter-Title": appTitle])
         try await OpenAICompatible.stream(http, endpoint, model: model, messages: messages, onEvent: onEvent)
@@ -215,11 +235,21 @@ struct OpenRouterProvider: KeyProvider {
 
 /// Groq, Hugging Face and Grok (xAI): plain OpenAI-compatible endpoints.
 struct CompatibleProvider: KeyProvider {
+    static let huggingFaceWhoAmI = "https://huggingface.co/api/whoami-v2"
     let http: HTTP
     let baseURL: String
+    /// An endpoint that needs a valid key, for providers whose model list is public.
+    var keyCheckURL: String?
 
     func listModels(_ key: String) async throws -> [BYOSModel] {
         try await OpenAICompatible.listModels(http, CloudEndpoint(baseURL: baseURL, apiKey: key))
+    }
+
+    func validate(_ key: String) async throws -> [BYOSModel] {
+        if let keyCheckURL {
+            try await checkKey(http, keyCheckURL, key, rejected: "The provider rejected this token.", failed: "Could not check the token.")
+        }
+        return try await listModels(key)
     }
 
     func stream(_ key: String, model: String, messages: [ChatMessage], onEvent: @Sendable (ChatEvent) -> Void) async throws {

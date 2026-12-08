@@ -44,7 +44,7 @@ private final class ClaudeFixture: @unchecked Sendable {
             // The redirect says localhost; the fake browser calls 127.0.0.1 (as the TS tests do).
             let redirect = q["redirect_uri"]!.replacingOccurrences(of: "localhost", with: "127.0.0.1")
             guard let target = callback(redirect, q["state"]!) else { return }
-            Task { let (status, _) = try await realGET(target); callbackStatus.withLock { $0 = status } }
+            Task { if let (status, _) = try? await realGET(target) { callbackStatus.withLock { $0 = status } } }
         }
     }
 
