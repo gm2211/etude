@@ -18,11 +18,23 @@ struct VerifyStage {
 
     static let requested: VerifyStage? = UserDefaults.standard.string(forKey: "verify").map(VerifyStage.init)
 
-    private func log(_ s: String) { print("verify: \(s)") }
+    /// Printed, and appended to tmp/verify.log in the app's data container
+    /// (`xcrun simctl get_app_container <udid> app.chesslens.Etude data`).
+    private func log(_ s: String) {
+        print("verify: \(s)")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("verify.log")
+        let line = Data("\(Date().formatted(date: .omitted, time: .standard)) \(s)\n".utf8)
+        if let h = try? FileHandle(forWritingTo: url) {
+            h.seekToEndOfFile(); h.write(line); try? h.close()
+        } else {
+            try? line.write(to: url)
+        }
+    }
 
     func run(_ app: AppModel) async {
         let start = Date()
         func elapsed() -> String { String(format: "%.1fs", Date().timeIntervalSince(start)) }
+        log("---- \(name)")
         switch name {
         case "review":
             startEngine(app)
@@ -62,7 +74,7 @@ struct VerifyStage {
             openAISettings(app, id)
             try? await Task.sleep(for: .seconds(1))
             Task {
-                do { try await AIHub.shared.signIn(id); log("\(id) sign-in returned") }
+                do { try await AIHub.shared.signIn(id); log("\(id) sign-in returned, awaitingCode=\(AIHub.shared.awaitingCode.contains(id))") }
                 catch { log("\(id) sign-in ended: \(error.localizedDescription)") }
             }
             for _ in 0..<40 {

@@ -46,7 +46,7 @@ targets:
         excludes:
           - Info.plist
       # A real board screenshot for the import-confirm snapshot (runs the real recognizer).
-      - path: ../mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoards/lichess-chessnut-green-white-10.jpg
+      - path: ../mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoards/lichess-fantasy-green-white-07.jpg
         group: Etude/Snapshots
         buildPhase: resources
     dependencies:

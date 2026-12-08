@@ -1,59 +1,44 @@
 import SwiftUI
 import SafariServices
 
-/// A provider's sign-in page inside the app. The app has to stay in front while the user signs in: the provider
-/// redirects to a listener on this device that only runs while the app does. The sheet closes by itself when the
-/// sign-in finishes or fails (`AIHub.browserPage` goes back to nil). For device-code sign-ins (Grok) the code to enter
-/// is shown above the page with a Copy button.
-struct SignInBrowser: View {
-    let page: SignInPage
-    var hub: AIHub = .shared
-    @Environment(\.dismiss) private var dismiss
-    @State private var copied = false
+/// A provider's sign-in page inside the app, in Safari's own sheet (it must be presented, not embedded). The app has
+/// to stay in front while the user signs in: the provider redirects to a listener on this device that only runs while
+/// the app does. Driven by `AIHub.browserPage`: the page opens when it is set and closes by itself when the sign-in
+/// finishes or fails (it goes back to nil); closing the page by hand clears it. A device-code sign-in (Grok) opens
+/// the page with the code filled in; Settings › AI shows it large with a Copy button too.
+@MainActor
+enum SignInBrowser {
+    private static weak var current: SFSafariViewController?
+    private static let delegate = Delegate()
 
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Sign in to \(page.provider.displayName)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-                    Text(page.url.host() ?? page.url.absoluteString).font(.system(size: 12)).foregroundStyle(Theme.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Button("Done") { dismiss() }.font(.system(size: 15, weight: .semibold))
-            }
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            if let code = hub.deviceCode[page.provider] {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Enter this code on the page").font(.system(size: 12)).foregroundStyle(Theme.ink3)
-                        Text(code).font(.mono(26, weight: .semibold)).foregroundStyle(Theme.ink).textSelection(.enabled)
-                    }
-                    Spacer(minLength: 8)
-                    Button(copied ? "Copied" : "Copy") {
-                        Pasteboard.setString(code)
-                        copied = true
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                }
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(Theme.surface2)
-            }
-            Divider()
-            SafariView(url: page.url)
-                .ignoresSafeArea(edges: .bottom)
+    static func show(_ page: SignInPage?) {
+        if let c = current {
+            current = nil
+            if c.presentingViewController != nil { c.dismiss(animated: page == nil) }
         }
-        .background(Theme.surface)
-    }
-}
-
-private struct SafariView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        let c = SFSafariViewController(url: url)
-        c.dismissButtonStyle = .close
-        return c
+        guard let page, let top = topController() else { return }
+        let c = SFSafariViewController(url: page.url)
+        c.dismissButtonStyle = .done
+        c.delegate = delegate
+        c.modalPresentationStyle = .pageSheet
+        current = c
+        top.present(c, animated: true)
     }
 
-    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+    private static func topController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        var top = scene?.keyWindow?.rootViewController
+        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
+    }
+
+    private final class Delegate: NSObject, SFSafariViewControllerDelegate {
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            MainActor.assumeIsolated {
+                if SignInBrowser.current === controller { SignInBrowser.current = nil }
+                AIHub.shared.browserPage = nil
+            }
+        }
+    }
 }

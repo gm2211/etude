@@ -88,7 +88,7 @@ struct SnapshotStage {
             app.openImporter(.pgn)
         case .importConfirm:
             try? await Task.sleep(for: .milliseconds(300))
-            if let url = Bundle.main.url(forResource: "lichess-chessnut-green-white-10", withExtension: "jpg"),
+            if let url = Bundle.main.url(forResource: "lichess-fantasy-green-white-07", withExtension: "jpg"),
                let image = PlatformImage.load(contentsOf: url) {
                 app.stageImage(image)
             } else {

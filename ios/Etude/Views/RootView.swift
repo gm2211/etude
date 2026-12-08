@@ -38,6 +38,8 @@ struct RootView: View {
         .modifier(AppChrome(cardInset: layout == .pad && app.showInspector ? 381 : 0))
         .sheet(isPresented: $app.showSettings) { SettingsSheet() }
         .sheet(isPresented: $ui.showAbout) { AboutSheet() }
+        // AI sign-in pages open in Safari's sheet over whatever is showing (see AIHub.browserPage).
+        .onChange(of: AIHub.shared.browserPage) { _, page in SignInBrowser.show(page) }
         .onChange(of: app.ask.isOpen) { _, open in
             // "Ask AI About This Move" from a menu: on the phone the Ask tab is where the chat lives.
             if open, layout != .pad { ui.phoneTab = .ask }

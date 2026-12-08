@@ -28,8 +28,6 @@ struct AIProvidersView: View {
         .frame(width: 340, alignment: .leading)
         #else
         .frame(maxWidth: 480, alignment: .leading)
-        // The sign-in page opens inside the app (see AIHub.browserPage).
-        .sheet(item: Bindable(hub).browserPage) { SignInBrowser(page: $0) }
         #endif
         .task { await hub.refresh() }
         .onChange(of: hub.selected) { _, _ in reset() }
