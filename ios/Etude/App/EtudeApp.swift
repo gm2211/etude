@@ -10,6 +10,7 @@ import ChessCore
 struct EtudeApp: App {
     @State private var model: AppModel
     @State private var ui = IOSUI()
+    @Environment(\.scenePhase) private var scenePhase
     private let snapshot = SnapshotStage.requested
     /// `-verify <name>` (debug builds): see VerifyStage.
     private static var verifying: Bool {
@@ -33,7 +34,11 @@ struct EtudeApp: App {
                 .environment(ui)
                 .preferredColorScheme(snapshot?.scheme)
                 .onOpenURL { model.handleIncomingURL($0) }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active, snapshot == nil, !Self.verifying { IncomingShare.drain(into: model) }
+                }
                 .task {
+                    if snapshot == nil, !Self.verifying { IncomingShare.drain(into: model) }
                     if let snapshot { await snapshot.stage(model, ui) }
                     #if DEBUG
                     if let verify = VerifyStage.requested { await verify.run(model) }
@@ -62,6 +67,7 @@ extension AppModel {
     /// `etude://import?text=…` or `etude://import?url=…`). Everything goes through the confirmation card.
     func handleIncomingURL(_ url: URL) {
         if url.isFileURL { stageFile(url); return }
+        if IncomingShare.handle(url, into: self) { return }
         guard url.scheme == "etude", let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return }
         if let link = items.first(where: { $0.name == "url" })?.value, let target = URL(string: link) {
             if target.isFileURL { stageFile(target) } else { stageLink(target) }

@@ -45,16 +45,25 @@ targets:
       - path: Etude
         excludes:
           - Info.plist
+          - Etude.entitlements
+      # The inbox format the share extension writes and the app reads.
+      - path: EtudeShare/ShareInbox.swift
+        group: Etude/Share
       # A real board screenshot for the import-confirm snapshot (runs the real recognizer).
       - path: ../mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoards/lichess-fantasy-green-white-07.jpg
         group: Etude/Snapshots
         buildPhase: resources
     dependencies:
+      - target: EtudeShare
       - package: ChessCore
       - package: BoardVision
       - package: VoiceKit
       - package: StockfishKit
       - package: BYOSKit
+    entitlements:
+      path: Etude/Etude.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.chesslens.Etude]
     postCompileScripts:
       # Stockfish runs in process (StockfishKit); its nets ship as plain files in Resources/Networks (UCIEngine picks
       # the bigger one as EvalFile by size, so they are copied, never linked), with its licence next to them.
@@ -120,3 +129,41 @@ targets:
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
         # Apple Intelligence (iOS 26+) is only touched behind #available; weak-link so iOS 17 still launches.
         OTHER_LDFLAGS: "-weak_framework FoundationModels"
+  # The "Étude" entry in the share sheet: copies the shared item into the App Group inbox and opens etude://import.
+  EtudeShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: EtudeShare
+        excludes:
+          - Info.plist
+          - EtudeShare.entitlements
+    entitlements:
+      path: EtudeShare/EtudeShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.chesslens.Etude]
+    info:
+      path: EtudeShare/Info.plist
+      properties:
+        CFBundleDisplayName: Étude
+        CFBundleName: Étude
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsFileWithMaxCount: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.chesslens.Etude.Share
+        PRODUCT_NAME: EtudeShare
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
