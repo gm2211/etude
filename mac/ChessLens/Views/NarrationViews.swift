@@ -86,11 +86,17 @@ struct NarrationSettingsView: View {
                         }
                     }
                 }
+                #if os(macOS)
                 HStack {
                     Text(caption).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 12)
                     Button(playing ? "Stop" : "Play Sample", action: playSample)
                 }
+                #else
+                // A narrow form: the caption gets the full width, the button its own row.
+                Text(caption).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(playing ? "Stop Sample" : "Play Sample", action: playSample)
+                #endif
             }
 
             Section("Apple voices") { appleVoices }

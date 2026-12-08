@@ -25,6 +25,7 @@ struct MainToolbar: ToolbarContent {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { app.openImporter() } label: { Label("Import", systemImage: "square.and.arrow.down") }
                     .help("Import a game, position or screenshot")
+                PasteGameButton(iconOnly: true)
                 Button { app.newGame() } label: { Label("New Game", systemImage: "plus") }
                     .help("Start a new game")
                 Button { app.toggleFlip() } label: { Label("Flip Board", systemImage: "arrow.up.arrow.down") }
@@ -42,6 +43,7 @@ struct MainToolbar: ToolbarContent {
             }
         } else {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                // No system Paste button here: the bar has room for three; Paste is in More and in Import.
                 Button { app.openImporter() } label: { Label("Import", systemImage: "square.and.arrow.down") }
                 playButton
                 moreMenu

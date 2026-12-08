@@ -624,7 +624,7 @@ private struct EvalGraph: View {
             .buttonStyle(.plain)
             .help("How to read this graph")
             .accessibilityLabel("How to read this graph")
-            .popover(isPresented: $showInfo, arrowEdge: .bottom) {
+            .panelPopover(isPresented: $showInfo) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("The line is White\u{2019}s winning chances: up is good for White, down is good for Black.")
                     Text("Dots mark moves that lost 5% or more against the engine\u{2019}s best move: coloured by how bad (yellow, orange, red), white or black by who played it.")

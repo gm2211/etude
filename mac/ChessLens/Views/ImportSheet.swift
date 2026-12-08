@@ -109,10 +109,14 @@ private struct PGNTab: View {
                 }
             }
             FlowLayout(spacing: 8, lineSpacing: 8) {
+                #if os(iOS)
+                PasteGameButton()
+                #else
                 Button("Paste from clipboard") {
                     if let s = Pasteboard.string { importer.pgnText = s }
                     else { app.showToast("The clipboard has no text.") }
                 }
+                #endif
                 Button("Open file\u{2026}", action: openFile)
                 Button("Clear") { importer.pgnText = "" }
                 Button("Try the Opera Game") { importer.pgnText = SampleGames.opera }
@@ -298,7 +302,7 @@ private struct ScreenshotTab: View {
                 Text("Paste one, or pick it from Photos or Files.")
                     .font(.system(size: 13)).foregroundStyle(Theme.ink3).multilineTextAlignment(.center)
                 FlowLayout(spacing: 8, lineSpacing: 8) {
-                    Button("Paste") { app.handlePasteboard() }
+                    PasteGameButton()
                     PhotosPicker(selection: $photo, matching: .screenshots) { Text("Photos\u{2026}") }
                     Button("Files\u{2026}", action: chooseImage)
                 }

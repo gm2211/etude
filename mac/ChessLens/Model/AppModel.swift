@@ -528,6 +528,11 @@ final class AppModel {
             if confirm { stageText(url.absoluteString) } else { handleText(url.absoluteString) }
             return
         }
+        if board.hasStrings || board.hasImages || board.hasURLs {
+            // Something is there but iOS did not let us read it (Paste from Other Apps: Deny, or the prompt declined).
+            showToast("Pasting wasn't allowed. Use the Paste button, or allow Paste from Other Apps in Settings › \(Platform.appName).")
+            return
+        }
         #endif
         showToast("Nothing to paste. Copy a PGN, a FEN or a board screenshot first.")
     }

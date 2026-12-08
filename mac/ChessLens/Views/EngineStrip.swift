@@ -147,7 +147,7 @@ struct EngineStrip: View {
         }
         .buttonStyle(.borderless)
         .help("Engine settings: \(footerText)")
-        .popover(isPresented: $showSettings, arrowEdge: .bottom) {
+        .panelPopover(isPresented: $showSettings, sheetOnPhone: true) {
             EngineSettingsForm(settings: settings).padding(16).frame(width: 330)
         }
     }

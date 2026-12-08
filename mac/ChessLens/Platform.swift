@@ -191,3 +191,27 @@ extension EnvironmentValues {
         #endif
     }
 }
+
+extension View {
+    /// A popover under its button. On an iPhone, tall content (`sheetOnPhone`) becomes a scrollable sheet with
+    /// medium and large detents; short content stays a popover sized to it.
+    @ViewBuilder
+    func panelPopover<Content: View>(isPresented: Binding<Bool>, sheetOnPhone: Bool = false,
+                                     @ViewBuilder content: @escaping () -> Content) -> some View {
+        #if os(macOS)
+        popover(isPresented: isPresented, arrowEdge: .bottom, content: content)
+        #else
+        popover(isPresented: isPresented, arrowEdge: .bottom) {
+            if sheetOnPhone {
+                ScrollView { content() }
+                    .presentationCompactAdaptation(.sheet)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(Theme.surface)
+            } else {
+                content().presentationCompactAdaptation(.popover)
+            }
+        }
+        #endif
+    }
+}

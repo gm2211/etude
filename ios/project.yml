@@ -167,3 +167,22 @@ targets:
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+  # Drives the app with real touches (board taps and drags, swipes, context menus, Copy PGN):
+  # xcodebuild test -scheme EtudeUITests -destination 'platform=iOS Simulator,id=<udid>'
+  EtudeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: EtudeUITests
+    dependencies:
+      - target: Etude
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.chesslens.EtudeUITests
+        TEST_TARGET_NAME: Etude
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    scheme:
+      testTargets:
+        - EtudeUITests

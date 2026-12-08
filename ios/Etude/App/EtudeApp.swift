@@ -53,7 +53,7 @@ struct EtudeApp: App {
 @Observable @MainActor
 final class IOSUI {
     enum PhoneTab: String, CaseIterable, Identifiable {
-        case moves = "Moves", engine = "Engine", ask = "Ask"
+        case moves = "Moves", review = "Review", engine = "Engine", ask = "Ask"
         var id: String { rawValue }
     }
 

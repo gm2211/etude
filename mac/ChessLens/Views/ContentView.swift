@@ -6,7 +6,7 @@ struct ContentView: View {
     @Environment(AppModel.self) private var app
     /// The side panel's width, kept across launches. Clamped on use: the window may have shrunk since.
     @AppStorage("inspector.width") private var inspectorStored: Double = ContentView.defaultInspector
-    static var minInspector: CGFloat { Platform.isMac ? 320 : 300 }
+    static var minInspector: CGFloat { 320 }
     static let defaultInspector: Double = 380
 
     var body: some View {
@@ -57,30 +57,44 @@ struct ContentView: View {
 // MARK: - Board and side panel
 
 /// The board column and, when shown, the resizable side panel (the Mac window, and the iPad in regular width).
+/// On the iPad the panel keeps one width for portrait and another for landscape, so the board gets the room.
 struct MainSplit: View {
     @Environment(AppModel.self) private var app
     @AppStorage("inspector.width") private var inspectorStored: Double = ContentView.defaultInspector
+    #if os(iOS)
+    @AppStorage("inspector.width.portrait") private var portraitStored: Double = 340
+    @AppStorage("inspector.width.landscape") private var landscapeStored: Double = 400
+    #endif
     /// The board column never gets narrower than this; the panel gives way first.
     private static var minBoardColumn: CGFloat { Platform.isMac ? 460 : 340 }
 
-    private func inspectorWidth(in total: CGFloat) -> CGFloat {
+    private func inspectorWidth(_ stored: Double, in total: CGFloat) -> CGFloat {
         // iPad: the board keeps at least `minBoardColumn`; the Mac window's own minimum size takes care of that there.
         let most = Platform.isMac ? max(ContentView.minInspector, total * 0.5)
             : max(ContentView.minInspector, min(total * 0.5, total - Self.minBoardColumn))
-        return min(max(CGFloat(inspectorStored), ContentView.minInspector), most)
+        return min(max(CGFloat(stored), ContentView.minInspector), most)
+    }
+
+    private func storedWidth(portrait: Bool) -> Binding<Double> {
+        #if os(iOS)
+        portrait ? $portraitStored : $landscapeStored
+        #else
+        $inspectorStored
+        #endif
     }
 
     var body: some View {
         GeometryReader { geo in
-            let w = inspectorWidth(in: geo.size.width)
+            let stored = storedWidth(portrait: geo.size.width < geo.size.height)
+            let w = inspectorWidth(stored.wrappedValue, in: geo.size.width)
             HStack(spacing: 0) {
                 BoardColumn()
                     .frame(minWidth: Self.minBoardColumn, maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.bg)
                 if app.showInspector {
-                    InspectorResizeHandle(width: $inspectorStored,
+                    InspectorResizeHandle(width: stored,
                                           range: Double(ContentView.minInspector)...Double(max(ContentView.minInspector, geo.size.width * 0.5)),
-                                          fallback: ContentView.defaultInspector)
+                                          fallback: Platform.isMac ? ContentView.defaultInspector : (geo.size.width < geo.size.height ? 340 : 400))
                         .zIndex(1)
                     InspectorView()
                         .frame(width: w)
@@ -116,8 +130,8 @@ struct BoardColumn: View {
         .padding(.top, 14)
         .padding(.bottom, 16)
         #else
-        // A tall column (iPad portrait) keeps the board and its controls together, centred, instead of leaving the
-        // navigation row stranded at the bottom.
+        // The board as large as the column allows, at the top, with its controls right under it (a tall column,
+        // iPad portrait, leaves the spare room at the bottom instead of stranding the navigation row there).
         GeometryReader { geo in
             let side = max(160, min(geo.size.height - controlsHeight - 12 - banner,
                                     geo.size.width - BoardStage.barWidth - BoardStage.gap))
@@ -126,9 +140,9 @@ struct BoardColumn: View {
                 VStack(spacing: 12) { BoardControls() }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 12)
         .padding(.top, 14)
         .padding(.bottom, 16)
         #endif
@@ -141,15 +155,21 @@ struct BoardColumn: View {
 /// or the example's caption.
 struct BoardControls: View {
     @Environment(AppModel.self) private var app
+    /// What to show: everything, only the navigation row, or everything but it (a phone on its side puts the
+    /// banners beside the board, above the panel).
+    enum Parts { case all, navigation, extras }
+    var parts: Parts = .all
 
     var body: some View {
-        if app.video == nil { NavigationRow() }
-        if let session = app.playSession { PlayBanner(session: session) }
-        if let v = app.video, !app.hidesEvaluation {
-            VideoCaptionStrip(video: v).frame(maxWidth: 680)
-            VideoPlayerBar(video: v)
+        if parts != .extras, app.video == nil { NavigationRow() }
+        if parts != .navigation {
+            if let session = app.playSession { PlayBanner(session: session) }
+            if let v = app.video, !app.hidesEvaluation {
+                VideoCaptionStrip(video: v).frame(maxWidth: 680)
+                VideoPlayerBar(video: v)
+            }
+            else if let p = app.lessonPlayer, !app.hidesEvaluation { LessonPlayerBar(player: p) } else { LessonCaption() }
         }
-        else if let p = app.lessonPlayer, !app.hidesEvaluation { LessonPlayerBar(player: p) } else { LessonCaption() }
     }
 }
 

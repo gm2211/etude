@@ -40,6 +40,11 @@ struct RootView: View {
         .sheet(isPresented: $ui.showAbout) { AboutSheet() }
         // AI sign-in pages open in Safari's sheet over whatever is showing (see AIHub.browserPage).
         .onChange(of: AIHub.shared.browserPage) { _, page in SignInBrowser.show(page) }
+        .modifier(SnapshotLandscape(on: SnapshotStage.padLandscape))
+        .onChange(of: app.review.running) { was, now in
+            // A review that just finished: show its summary once (the user can go back to Moves).
+            if was, !now, app.review.hasResults, layout != .pad { ui.phoneTab = .review }
+        }
         .onChange(of: app.ask.isOpen) { _, open in
             // "Ask AI About This Move" from a menu: on the phone the Ask tab is where the chat lives.
             if open, layout != .pad { ui.phoneTab = .ask }
@@ -95,13 +100,13 @@ struct PhoneLandscapeLayout: View {
         GeometryReader { geo in
             let watching = app.video != nil && !app.hidesEvaluation
             let banner = watching ? VideoChrome.bannerHeight + 6 : 0
-            let controls: CGFloat = watching ? 0 : (app.playSession != nil ? 120 : 44)
+            let controls: CGFloat = watching ? 0 : 44
             let side = max(180, min(geo.size.height - banner - controls - 12, geo.size.width * 0.55 - besideBoard))
             HStack(spacing: 0) {
                 VStack(spacing: 8) {
                     BoardStage(side: side)
                     if !watching {
-                        BoardControls()
+                        BoardControls(parts: .navigation)
                             .simultaneousGesture(MoveSwipe.gesture(app))
                     }
                 }
@@ -116,9 +121,15 @@ struct PhoneLandscapeLayout: View {
                     }
                     .padding(.top, 6).padding(.trailing, 12)
                 } else {
-                    PhonePanel()
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10))
-                        .ignoresSafeArea(edges: .bottom)
+                    // The play banner and lesson caption go above the panel, where there is width for them.
+                    VStack(spacing: 8) {
+                        BoardControls(parts: .extras)
+                            .padding(.trailing, 12)
+                        PhonePanel()
+                            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10))
+                            .ignoresSafeArea(edges: .bottom)
+                    }
+                    .padding(.top, 6)
                 }
             }
         }
@@ -136,5 +147,27 @@ enum MoveSwipe {
                 if let lesson = app.lessonPlayer { dx < 0 ? lesson.next() : lesson.previous(); return }
                 if dx < 0 { app.forward() } else { app.back() }
             }
+    }
+}
+
+/// Screenshots only (`-snapshotOrientation landscape` on an iPad, which an app cannot turn itself): the window's
+/// content laid out at the landscape size and turned a quarter clockwise, so the screenshot rotated back
+/// (`sips -r 270`) shows the landscape layout. Sheets are presented outside it and stay upright.
+private struct SnapshotLandscape: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            GeometryReader { geo in
+                content
+                    .frame(width: geo.size.height, height: geo.size.width)
+                    .rotationEffect(.degrees(90))
+                    .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .ignoresSafeArea()
+            .statusBarHidden(true)
+        } else {
+            content
+        }
     }
 }

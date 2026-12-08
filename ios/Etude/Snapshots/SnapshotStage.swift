@@ -12,7 +12,7 @@ struct SnapshotStage {
         case empty, game, review, moment, ask, lesson, play
         case playSetup = "play-setup", importSheet = "import", importConfirm = "import-confirm"
         case settingsEngine = "settings-engine", settingsAI = "settings-ai", settingsVoice = "settings-voice"
-        case tabEngine = "tab-engine", tabAsk = "tab-ask"
+        case tabEngine = "tab-engine", tabAsk = "tab-ask", tabReview = "tab-review"
     }
 
     let name: Name
@@ -61,6 +61,11 @@ struct SnapshotStage {
         case .review:
             Fixture.install(into: app)
             go(app, 4)
+            ui.phoneTab = .review
+        case .tabReview:
+            Fixture.install(into: app)
+            go(app, Self.momentPly)
+            ui.phoneTab = .review
         case .moment:
             Fixture.install(into: app)
             go(app, Self.momentPly - 4)
@@ -103,8 +108,14 @@ struct SnapshotStage {
         }
     }
 
+    /// iPadOS ignores an app's request to turn (a multitasking app follows the device), so on an iPad a landscape
+    /// snapshot is drawn sideways instead (see RootView's SnapshotLandscape) and rotated back by shots.sh.
+    static let padLandscape: Bool = requested != nil && UIDevice.current.userInterfaceIdiom == .pad
+        && UserDefaults.standard.string(forKey: "snapshotOrientation") == "landscape"
+
     /// `-snapshotOrientation landscape|portrait` turns the window before staging (simctl cannot rotate a device).
     private static func rotate() async {
+        if UIDevice.current.userInterfaceIdiom == .pad { return }
         let mask: UIInterfaceOrientationMask
         switch UserDefaults.standard.string(forKey: "snapshotOrientation") {
         case "landscape": mask = .landscapeRight

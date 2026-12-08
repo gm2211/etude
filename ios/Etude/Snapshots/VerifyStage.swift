@@ -12,6 +12,8 @@ import ChessCore
 ///   paste-claude    Claude's paste-code sign-in (the sign-in page is closed after a few seconds to show the field)
 ///   groq-key        saves a bogus Groq key and reports the provider's answer
 ///   keychain        reports whether the secret store round-trips
+///   ui              the Opera Game after 11. Bxb5+, engine off: the starting point of EtudeUITests
+///   paste           runs the menu's Paste on whatever the clipboard holds and reports the result
 @MainActor
 struct VerifyStage {
     let name: String
@@ -105,6 +107,17 @@ struct VerifyStage {
                 log("groq said: \(error.localizedDescription)")
                 app.showToast(error.localizedDescription)
             }
+        case "ui":
+            // The start state of EtudeUITests: the Opera Game after 11. Bxb5+ (Black to move), engine off.
+            let line = app.game.mainline()
+            app.goto(line[min(21, line.count - 1)])
+            log("ui ready at \(app.game.nodes[app.currentID].san)")
+        case "paste":
+            let b = UIPasteboard.general
+            log("pasteboard hasStrings=\(b.hasStrings) hasImages=\(b.hasImages) hasURLs=\(b.hasURLs)")
+            app.handlePasteboard()
+            try? await Task.sleep(for: .seconds(1))
+            log("pendingImport=\(app.pendingImport?.title ?? "none") toast=\(app.toastText ?? "none")")
         case "keychain":
             let works = (try? await LLMSidecar.shared.keychainWorks()) ?? false
             log("keychainWorks=\(works)")

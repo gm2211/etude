@@ -6,13 +6,16 @@
 # Builds Etude for the simulator (through ~/.claude/bin/safe-run.sh when it exists), installs it on each booted
 # device given, launches every snapshot (`-snapshot <name>`) in light and dark, waits for the screen to settle and
 # saves <out-dir>/<device>-<name>-<scheme>.png. Snapshot mode reads and writes no saved game and prompts for nothing.
+# The status bar is pinned (9:41, full battery and signal) while shooting and handed back afterwards.
 #
-# Orientation: the iPhone is turned by the app itself (`-snapshotOrientation`); PHONE_LANDSCAPE=1 adds an
-# "iphone-landscape" pass. iPadOS ignores an app's rotation request (multitasking apps follow the device) and simctl
-# cannot rotate, so the iPad is shot as the simulator stands and named "ipad" or "ipad-landscape" from the image's
-# shape: rotate it in Simulator (Device > Rotate Left) and run again with only the iPad UDID for the other one.
+# Orientation:
+# - iPhone: the app turns itself (`-snapshotOrientation`); PHONE_LANDSCAPE=1 adds an "iphone-landscape" pass.
+# - iPad: iPadOS ignores an app's rotation request and simctl cannot rotate, so the landscape pass draws the window
+#   sideways (snapshot mode only) and the screenshot is turned back with sips: "ipad-landscape", for the screens
+#   without a sheet. A simulator that already stands in landscape is detected from the image's shape.
 #
 # Env: SCHEMES="light dark" NAMES="empty game ..." SETTLE=4 (seconds) SKIP_BUILD=1 PHONE_LANDSCAPE=1
+#      PAD_LANDSCAPE=0 (skip the iPad landscape pass)
 set -euo pipefail
 
 out=${1:?usage: shots.sh <out-dir> [iphone-udid] [ipad-udid]}
@@ -26,7 +29,8 @@ bundle=app.chesslens.Etude
 schemes=${SCHEMES:-light dark}
 settle=${SETTLE:-4}
 common="empty game review moment ask lesson play play-setup import import-confirm settings-engine settings-ai settings-voice"
-phone_only="tab-engine tab-ask"
+phone_only="tab-review tab-engine tab-ask"
+pad_landscape="empty game review moment ask lesson play"
 
 if [[ -z "${SKIP_BUILD:-}" ]]; then
     (cd "$here" && xcodegen generate -q)
@@ -41,9 +45,24 @@ fi
 app="$here/build/dd/Build/Products/Debug-iphonesimulator/Etude.app"
 [[ -d "$app" ]] || { echo "shots: $app is missing; build first" >&2; exit 1; }
 
+pinned=()
+pin_status_bar() {
+    xcrun simctl status_bar "$1" override --time 9:41 --batteryState charged --batteryLevel 100 \
+        --wifiBars 3 --cellularBars 4 >/dev/null 2>&1 && pinned+=("$1") || true
+}
+unpin() { for u in "${pinned[@]:-}"; do [[ -n $u ]] && xcrun simctl status_bar "$u" clear >/dev/null 2>&1 || true; done; }
+trap unpin EXIT
+
+is_landscape() {
+    local w h
+    w=$(sips -g pixelWidth "$1" 2>/dev/null | awk '/pixelWidth/ {print $2}')
+    h=$(sips -g pixelHeight "$1" 2>/dev/null | awk '/pixelHeight/ {print $2}')
+    [[ -n $w && -n $h && $w -gt $h ]]
+}
+
 shoot() {  # udid device-label orientation names...
     local udid=$1 label=$2 orient=$3; shift 3
-    local name scheme wait
+    local name scheme wait file
     for name in "$@"; do
         for scheme in $schemes; do
             xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
@@ -56,17 +75,19 @@ shoot() {  # udid device-label orientation names...
                 empty|game|tab-engine|play) wait=$((settle + 3)) ;;
             esac
             sleep "$wait"
-            local file="$out/$label-$name-$scheme.png"
+            file="$out/$label-$name-$scheme.png"
             xcrun simctl io "$udid" screenshot --type=png "$file" >/dev/null 2>&1
-            if [[ $label == ipad ]] && is_landscape "$file"; then
+            if [[ $label == ipad-landscape ]]; then
+                is_landscape "$file" || sips -r 270 "$file" >/dev/null     # drawn sideways: turn it back
+            elif [[ $label == ipad ]] && is_landscape "$file"; then
                 mv -f "$file" "$out/ipad-landscape-$name-$scheme.png"
                 file="$out/ipad-landscape-$name-$scheme.png"
             fi
-            echo "$(basename "$file")"
+            basename "$file"
         done
     done
     xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
-    if [[ $orient == landscape ]]; then     # hand the device back upright
+    if [[ $label == iphone-landscape ]]; then     # hand the phone back upright
         xcrun simctl launch "$udid" "$bundle" -snapshotOrientation portrait -snapshot empty >/dev/null 2>&1 || true
         sleep 2
         xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
@@ -74,16 +95,13 @@ shoot() {  # udid device-label orientation names...
 }
 
 names_or() { echo "${NAMES:-$1}"; }
-
-is_landscape() {
-    local w h
-    w=$(sips -g pixelWidth "$1" 2>/dev/null | awk '/pixelWidth/ {print $2}')
-    h=$(sips -g pixelHeight "$1" 2>/dev/null | awk '/pixelHeight/ {print $2}')
-    [[ -n $w && -n $h && $w -gt $h ]]
+only_in() {  # names from $2 that are also in $1 (NAMES, when set, narrows a pass)
+    local n; for n in $2; do [[ " $1 " == *" $n "* ]] && echo "$n"; done
 }
 
 if [[ -n "$iphone" ]]; then
     xcrun simctl install "$iphone" "$app"
+    pin_status_bar "$iphone"
     # shellcheck disable=SC2046
     shoot "$iphone" iphone portrait $(names_or "$common $phone_only")
     if [[ -n "${PHONE_LANDSCAPE:-}" ]]; then
@@ -93,7 +111,12 @@ if [[ -n "$iphone" ]]; then
 fi
 if [[ -n "$ipad" ]]; then
     xcrun simctl install "$ipad" "$app"
+    pin_status_bar "$ipad"
     # shellcheck disable=SC2046
-    shoot "$ipad" ipad any $(names_or "$common")
+    shoot "$ipad" ipad portrait $(names_or "$common")
+    if [[ "${PAD_LANDSCAPE:-1}" != 0 ]]; then
+        # shellcheck disable=SC2046
+        shoot "$ipad" ipad-landscape landscape $(only_in "$(names_or "$pad_landscape")" "$pad_landscape")
+    fi
 fi
 echo "shots: wrote $out"

@@ -2,8 +2,8 @@ import SwiftUI
 import ChessCore
 
 /// The iPhone's panel under (or beside) the board: what the Mac's side panel stacks, as tabs.
-/// Moves: review controls, the pinned eval graph and the annotated move list. Engine: every engine line and the
-/// on/off switch. Ask: the AI chat.
+/// Moves: the review controls and the annotated move list. Review: the winning-chances graph and the review summary
+/// (video lesson, lesson, accuracy). Engine: every engine line and the on/off switch. Ask: the AI chat.
 struct PhonePanel: View {
     @Environment(AppModel.self) private var app
     @Environment(IOSUI.self) private var ui
@@ -23,10 +23,11 @@ struct PhonePanel: View {
                 VStack(spacing: 0) {
                     PanelHeader()
                     Divider()
-                    PinnedEvalGraph()
-                    MoveListView()
+                    MoveListView(showsSummary: false)
                 }
                 .simultaneousGesture(MoveSwipe.gesture(app))
+            case .review:
+                ReviewPane()
             case .engine:
                 EnginePane()
                     .simultaneousGesture(MoveSwipe.gesture(app))
@@ -74,5 +75,41 @@ private struct EnginePane: View {
                 }
             }
         }
+    }
+}
+
+/// The Review tab: the review controls, then the graph and the whole summary in one scroll.
+private struct ReviewPane: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PanelHeader()
+            Divider()
+            if app.hidesEvaluation {
+                note("Review hidden", "It comes back when the game ends or you stop playing.")
+            } else if app.review.hasResults {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        PinnedEvalGraph()
+                        ReviewSummarySection()
+                    }
+                }
+            } else if !app.review.running {
+                note("No review yet",
+                     "Review the game to chart both sides' winning chances, find the critical moments and get a video lesson of the game.")
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func note(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
+            Text(text).font(.system(size: 13)).foregroundStyle(Theme.ink3).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(14)
     }
 }
