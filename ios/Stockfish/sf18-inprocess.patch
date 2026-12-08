@@ -1,0 +1,261 @@
+diff --git a/src/misc.cpp b/src/misc.cpp
+index 5f8f31a..8338b1a 100644
+--- a/src/misc.cpp
++++ b/src/misc.cpp
+@@ -425,8 +425,23 @@ std::ostream& operator<<(std::ostream& os, SyncCout sc) {
+     return os;
+ }
+ 
+-void sync_cout_start() { std::cout << IO_LOCK; }
+-void sync_cout_end() { std::cout << IO_UNLOCK; }
++void sync_cout_start() { uci_out() << IO_LOCK; }
++void sync_cout_end() { uci_out() << IO_UNLOCK; }
++
++namespace {
++thread_local ThreadIO threadIO;
++}
++
++ThreadIO      get_thread_io() { return threadIO; }
++void          set_thread_io(ThreadIO io) { threadIO = io; }
++std::istream& uci_in() { return threadIO.in ? *threadIO.in : std::cin; }
++std::ostream& uci_out() { return threadIO.out ? *threadIO.out : std::cout; }
++
++void fatal_exit() {
++    if (threadIO.out)
++        throw EngineFatalError{};
++    std::exit(EXIT_FAILURE);
++}
+ 
+ // Trampoline helper to avoid moving Logger to misc.h
+ void start_logger(const std::string& fname) { Logger::start(fname); }
+diff --git a/src/misc.h b/src/misc.h
+index 8adc724..65472d2 100644
+--- a/src/misc.h
++++ b/src/misc.h
+@@ -119,7 +119,24 @@ enum SyncCout {
+ };
+ std::ostream& operator<<(std::ostream&, SyncCout);
+ 
+-#define sync_cout std::cout << IO_LOCK
++// UCI input and output of the calling thread: std::cin and std::cout unless an embedder
++// running several engines in one process gave this thread (and, through NativeThread,
++// every thread it starts) its own streams.
++struct ThreadIO {
++    std::istream* in  = nullptr;
++    std::ostream* out = nullptr;
++};
++ThreadIO      get_thread_io();
++void          set_thread_io(ThreadIO io);
++std::istream& uci_in();
++std::ostream& uci_out();
++
++// Thrown instead of exiting the process on a fatal engine error when the thread has
++// embedder-provided streams, so the embedder can end just that engine.
++struct EngineFatalError {};
++[[noreturn]] void fatal_exit();
++
++#define sync_cout ::Stockfish::uci_out() << IO_LOCK
+ #define sync_endl std::endl << IO_UNLOCK
+ 
+ void sync_cout_start();
+diff --git a/src/nnue/network.cpp b/src/nnue/network.cpp
+index d1f2b14..d7c4fd1 100644
+--- a/src/nnue/network.cpp
++++ b/src/nnue/network.cpp
+@@ -215,7 +215,7 @@ void Network<Arch, Transformer>::verify(std::string
+             f(msg);
+         }
+ 
+-        exit(EXIT_FAILURE);
++        fatal_exit();
+     }
+ 
+     if (f)
+diff --git a/src/search.cpp b/src/search.cpp
+index 40ba2ef..4ddfbb6 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -1947,7 +1947,7 @@ void SearchManager::check_time(Search::Worker& worker) {
+     // When using nodes, ensure checking rate is not lower than 0.1% of nodes
+     callsCnt = worker.limits.nodes ? std::min(512, int(worker.limits.nodes / 1024)) : 512;
+ 
+-    static TimePoint lastInfoTime = now();
++    static thread_local TimePoint lastInfoTime = now();
+ 
+     TimePoint elapsed = tm.elapsed([&worker]() { return worker.threads.nodes_searched(); });
+     TimePoint tick    = worker.limits.startTime + elapsed;
+diff --git a/src/shm.h b/src/shm.h
+index e1256b2..4f0eee0 100644
+--- a/src/shm.h
++++ b/src/shm.h
+@@ -28,11 +28,13 @@
+ #include <iomanip>
+ #include <iostream>
+ #include <memory>
++#include <mutex>
+ #include <new>
+ #include <optional>
+ #include <sstream>
+ #include <string>
+ #include <type_traits>
++#include <unordered_map>
+ #include <utility>
+ #include <variant>
+ 
+@@ -446,6 +448,52 @@ class SharedMemoryBackend {
+     std::optional<shm::SharedMemory<T>> shm1;
+ };
+ 
++#elif defined(__APPLE__)
++
++// No cross-process sharing here, but engines embedded in one process (an app running several
++// UCI instances) share one copy of each identical constant, e.g. the loaded networks, instead
++// of holding one copy per engine. The copy is freed when its last user goes away.
++template<typename T>
++class SharedMemoryBackend {
++   public:
++    SharedMemoryBackend() = default;
++
++    SharedMemoryBackend(const std::string& shm_name, const T& value) {
++        static std::mutex                                        mutex;
++        static std::unordered_map<std::string, std::weak_ptr<T>> registry;
++
++        std::lock_guard<std::mutex> lock(mutex);
++        for (auto it = registry.begin(); it != registry.end();)
++            it = it->second.expired() ? registry.erase(it) : std::next(it);
++
++        auto& slot = registry[shm_name];
++        object     = slot.lock();
++        if (!object)
++        {
++            object = std::shared_ptr<T>(make_unique_large_page<T>(value));
++            slot   = object;
++        }
++    }
++
++    void* get() const { return object.get(); }
++
++    bool is_valid() const { return object != nullptr; }
++
++    SystemWideSharedConstantAllocationStatus get_status() const {
++        return object == nullptr ? SystemWideSharedConstantAllocationStatus::NoAllocation
++                                 : SystemWideSharedConstantAllocationStatus::SharedMemory;
++    }
++
++    std::optional<std::string> get_error_message() const {
++        if (object == nullptr)
++            return "Not initialized";
++        return std::nullopt;
++    }
++
++   private:
++    std::shared_ptr<T> object;
++};
++
+ #else
+ 
+ // For systems that don't have shared memory, or support is troublesome.
+diff --git a/src/syzygy/tbprobe.cpp b/src/syzygy/tbprobe.cpp
+index 9fe6df9..7f9928e 100644
+--- a/src/syzygy/tbprobe.cpp
++++ b/src/syzygy/tbprobe.cpp
+@@ -1348,6 +1348,11 @@ WDLScore search(Position& pos, ProbeState* result) {
+ // safe, nor it needs to be.
+ void Tablebases::init(const std::string& paths) {
+ 
++    // Tablebases are process-wide. Engines that never set SyzygyPath call this with an empty
++    // path on every ucinewgame; return early so they never touch the shared tables.
++    if (paths.empty() && TBFile::Paths.empty() && MaxCardinality == 0)
++        return;
++
+     TBTables.clear();
+     MaxCardinality = 0;
+     TBFile::Paths  = paths;
+diff --git a/src/thread_win32_osx.h b/src/thread_win32_osx.h
+index 5a8d43a..f76109c 100644
+--- a/src/thread_win32_osx.h
++++ b/src/thread_win32_osx.h
+@@ -32,6 +32,8 @@
+     #include <pthread.h>
+     #include <functional>
+ 
++    #include "misc.h"
++
+ namespace Stockfish {
+ 
+ class NativeThread {
+@@ -42,8 +44,13 @@ class NativeThread {
+    public:
+     template<class Function, class... Args>
+     explicit NativeThread(Function&& fun, Args&&... args) {
++        // The new thread inherits the creator's UCI streams (see ThreadIO in misc.h).
+         auto func = new std::function<void()>(
+-          std::bind(std::forward<Function>(fun), std::forward<Args>(args)...));
++          [io = get_thread_io(),
++           f  = std::bind(std::forward<Function>(fun), std::forward<Args>(args)...)]() mutable {
++              set_thread_io(io);
++              f();
++          });
+ 
+         pthread_attr_t attr_storage, *attr = &attr_storage;
+         pthread_attr_init(attr);
+diff --git a/src/tt.cpp b/src/tt.cpp
+index ef60280..681e78f 100644
+--- a/src/tt.cpp
++++ b/src/tt.cpp
+@@ -160,7 +160,7 @@ void TranspositionTable::resize(size_t mbSize, ThreadPool& threads) {
+     if (!table)
+     {
+         std::cerr << "Failed to allocate " << mbSize << "MB for transposition table." << std::endl;
+-        exit(EXIT_FAILURE);
++        fatal_exit();
+     }
+ 
+     clear(threads);
+diff --git a/src/uci.cpp b/src/uci.cpp
+index 9270076..1eaa62a 100644
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -58,7 +58,7 @@ void UCIEngine::print_info_string(std::string_view str) {
+     {
+         if (!is_whitespace(line))
+         {
+-            std::cout << "info string " << line << '\n';
++            uci_out() << "info string " << line << '\n';
+         }
+     }
+     sync_cout_end();
+@@ -94,7 +94,7 @@ void UCIEngine::loop() {
+     do
+     {
+         if (cli.argc == 1
+-            && !getline(std::cin, cmd))  // Wait for an input or an end-of-file (EOF) indication
++            && !getline(uci_in(), cmd))  // Wait for an input or an end-of-file (EOF) indication
+             cmd = "quit";
+ 
+         std::istringstream is(cmd);
+@@ -654,8 +654,8 @@ void UCIEngine::on_iter(const Engine::InfoIter& info) {
+ void UCIEngine::on_bestmove(std::string_view bestmove, std::string_view ponder) {
+     sync_cout << "bestmove " << bestmove;
+     if (!ponder.empty())
+-        std::cout << " ponder " << ponder;
+-    std::cout << sync_endl;
++        uci_out() << " ponder " << ponder;
++    uci_out() << sync_endl;
+ }
+ 
+ }  // namespace Stockfish
+diff --git a/src/ucioption.cpp b/src/ucioption.cpp
+index 8db7967..7e118a8 100644
+--- a/src/ucioption.cpp
++++ b/src/ucioption.cpp
+@@ -68,7 +68,8 @@ const Option& OptionsMap::operator[](const std::string& name) const {
+ void OptionsMap::add(const std::string& name, const Option& option) {
+     if (!options_map.count(name))
+     {
+-        static size_t insert_order = 0;
++        // Per map, not process-wide, so a second engine in the same process prints its options too.
++        size_t insert_order = options_map.size();
+ 
+         options_map[name] = option;
+ 
