@@ -90,6 +90,7 @@ struct Notice: View {
         Text(text)
             .font(.system(size: 13))
             .foregroundStyle(kind == .info ? Theme.ink2 : (kind == .warn ? Theme.ink : color))
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12).padding(.vertical, 9)
             .background(kind == .info ? Theme.surface2 : Color.clear, in: RoundedRectangle(cornerRadius: 4))

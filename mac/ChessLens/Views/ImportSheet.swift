@@ -180,6 +180,7 @@ private struct PGNTab: View {
                         Notice(kind: .warn, text: issue.message + ".")
                         Text(g.game.nodes.count > 1 ? "Everything before it can still be loaded." : "There are no legal moves to load.")
                             .font(.system(size: 13)).foregroundStyle(Theme.ink3)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Notice(kind: .ok, text: "Ready: \(g.title), \(g.game.mainline().count - 1) moves, \(g.game.result).")
                     }
