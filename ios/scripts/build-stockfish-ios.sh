@@ -7,7 +7,7 @@
 #   ios/scripts/build-stockfish-ios.sh
 #
 # Env:
-#   SF_DEVICE_DOTPROD=0  build the device slice without the ARMv8.2 dot-product instructions. They are missing
+#   SF_DEVICE_DOTPROD=1  build the device slice WITH (default: without) the ARMv8.2 dot-product instructions. They are missing
 #                        on A12 (iPhone XS/XR), which iOS 17 and 18 still support; with them that chip crashes
 #                        on the first evaluation. Default 1 (same instruction set as the Mac's apple-silicon build).
 #   SAFE_RUN=<path>      sandbox wrapper (default ~/.claude/bin/safe-run.sh); compiles run inside it when present.
@@ -22,7 +22,7 @@ OUT="$IOS/vendor"
 BUILD="$IOS/build/stockfish"
 NETS="$OUT/nets"
 SAFE_RUN="${SAFE_RUN:-$HOME/.claude/bin/safe-run.sh}"
-DOTPROD_DEVICE="${SF_DEVICE_DOTPROD:-1}"
+DOTPROD_DEVICE="${SF_DEVICE_DOTPROD:-0}"
 
 SOURCES=(benchmark.cpp bitboard.cpp evaluate.cpp misc.cpp movegen.cpp movepick.cpp position.cpp search.cpp
   thread.cpp timeman.cpp tt.cpp uci.cpp ucioption.cpp tune.cpp syzygy/tbprobe.cpp nnue/nnue_accumulator.cpp
