@@ -9,7 +9,7 @@ OUT=${1:-build/window-shots}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 xcodegen generate >/dev/null
-~/.claude/bin/safe-run.sh -C "$PWD" --allow-read /Users/gmecocci/projects/etude/mac/vendor -- xcodebuild -scheme ChessLens -configuration Debug -derivedDataPath build/dd-winshots build CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u
+~/.claude/bin/safe-run.sh -C "$PWD" --allow-read "$(cd vendor && pwd -P)" -- xcodebuild -scheme ChessLens -configuration Debug -derivedDataPath build/dd-winshots build CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u
 SRC=build/dd-winshots/Build/Products/Debug/Etude.app
 APP=build/snap-win/Etude.app
 rm -rf build/snap-win && mkdir -p build/snap-win

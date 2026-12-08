@@ -1,6 +1,6 @@
 # Étude
 
-A native macOS chess analysis app (SwiftUI, Apple silicon, macOS 14+).
+A native chess analysis app for the Mac (SwiftUI, Apple silicon, macOS 14+) and for iPhone and iPad (iOS 17+), built from the same code.
 
 - **Import from a screenshot.** Paste (⌘V) or drop a screenshot of any digital board. An on-device CNN reads the position in about 0.3 s, detects orientation and the last move, and lets you fix any square before loading it.
 - **Import PGN / FEN.** Paste text, open `.pgn` files (multi-game files supported), or type a FEN.
@@ -20,7 +20,23 @@ mac/scripts/build-sidecar.sh     # bundled Node + BYOS sidecar into mac/vendor/s
 mac/scripts/build-app.sh         # Release build -> mac/build/Etude.app
 ```
 
-`web/` holds an earlier browser version (Stockfish WASM); the Mac app is the maintained one.
+### iPhone and iPad
+
+See [ios/README.md](ios/README.md). The iOS app shares the Mac app's sources, runs Stockfish 18 in-process and talks
+to the same AI providers through a Swift port of BYOS (`mac/Packages/BYOSKit`). It also imports from the Photos
+picker and from the share sheet. Screenshots of both apps side by side are in
+[docs/ios-screenshots](docs/ios-screenshots).
+
+```sh
+ios/scripts/build-stockfish-ios.sh   # Stockfish.xcframework + NNUE nets into ios/vendor (gitignored)
+cd ios && xcodegen generate          # Etude.xcodeproj from project.yml
+```
+
+| iPhone | iPad | Mac |
+|---|---|---|
+| <img src="docs/ios-screenshots/iphone/iphone-review-dark.png" width="180"> | <img src="docs/ios-screenshots/ipad/ipad-landscape-review-light.png" width="320"> | <img src="docs/ios-screenshots/mac/mac-review-dark.png" width="320"> |
+
+`web/` holds an earlier browser version (Stockfish WASM); the native apps are the maintained ones.
 
 ## License
 
