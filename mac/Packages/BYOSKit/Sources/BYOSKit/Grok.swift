@@ -182,7 +182,7 @@ final class GrokClient: Sendable {
     }
 
     private func save(_ s: GrokState) async throws {
-        do { try await store.set(Self.recordKey, String(decoding: try JSONEncoder().encode(s), as: UTF8.self)) } catch {
+        do { try await store.set(Self.recordKey, String(decoding: try JS.encoder().encode(s), as: UTF8.self)) } catch {
             throw GrokError("storage-unavailable")
         }
     }

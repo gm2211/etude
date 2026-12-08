@@ -227,7 +227,7 @@ struct KeyedAdapter: ProviderAdapter {
             throw BYOSError(code: "auth-failed", message: JS.prefixUTF16("\(name) did not accept that key. \(err.message)", 240))
         }
         if models.isEmpty { throw BYOSError(code: "auth-failed", message: "\(name) accepted the key but offers no chat models.") }
-        do { try await store.set(vaultKey, String(decoding: try JSONEncoder().encode(KeyRecord(kind: "key", key: key)), as: UTF8.self)) } catch {
+        do { try await store.set(vaultKey, String(decoding: try JS.encoder().encode(KeyRecord(kind: "key", key: key)), as: UTF8.self)) } catch {
             throw BYOSError(code: "storage-unavailable", message: "Credentials could not be saved in the Keychain.")
         }
         if let grok { try? await grok.disconnect() }   // a stale sign-in is harmless beside a key

@@ -22,8 +22,15 @@ enum JS {
         try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
     }
 
+    /// Stable key order, so an unchanged record serializes to the same bytes.
+    static func encoder() -> JSONEncoder {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return e
+    }
+
     static func data(_ object: Any) -> Data {
-        (try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes, .fragmentsAllowed])) ?? Data()
+        (try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes, .fragmentsAllowed, .sortedKeys])) ?? Data()
     }
 
     static func record(_ x: Any?) -> [String: Any]? { x as? [String: Any] }

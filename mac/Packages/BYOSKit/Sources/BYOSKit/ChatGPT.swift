@@ -113,7 +113,7 @@ final class ChatGPTClient: Sendable {
 
     private func save(_ s: ChatGPTState) async throws {
         do {
-            let data = try JSONEncoder().encode(s)
+            let data = try JS.encoder().encode(s)
             try await store.set(Self.recordKey, String(decoding: data, as: UTF8.self))
         } catch { throw ChatGPTError("storage-unavailable") }
     }

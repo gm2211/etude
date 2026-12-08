@@ -142,7 +142,7 @@ final class ClaudeClient: Sendable {
     }
 
     private func save(_ s: ClaudeState) async throws {
-        do { try await store.set(Self.recordKey, String(decoding: try JSONEncoder().encode(s), as: UTF8.self)) } catch {
+        do { try await store.set(Self.recordKey, String(decoding: try JS.encoder().encode(s), as: UTF8.self)) } catch {
             throw ClaudeError("storage-unavailable")
         }
     }
