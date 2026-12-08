@@ -6,7 +6,9 @@ extension AppModel {
     /// Why asking is unavailable right now, or nil when it is available.
     var askUnavailableReason: String? {
         if hidesEvaluation { return "Ask AI is off while the engine's evaluation is hidden" }
-        if !AIHub.shared.isReady { return "Set up an AI provider first (the chip in the side panel header)" }
+        if !AIHub.shared.isReady {
+            return Platform.isMac ? "Set up an AI provider first (the chip in the side panel header)" : "Set up an AI provider first (Settings \u{203A} AI)"
+        }
         return nil
     }
 

@@ -34,6 +34,8 @@ struct AskDrawer: View {
     @FocusState private var focused: Bool
     /// The inspector's height; the drawer never grows past it minus the room the content above needs.
     let available: Double
+    /// Takes all the room it is given, with no grabber and no close button (the iPhone's Ask tab).
+    var fills = false
     @AppStorage("ask.drawerHeight") private var storedHeight = AskDrawer.defaultHeight
     /// Height when the current drag began; nil when not dragging.
     @State private var dragStart: Double?
@@ -53,16 +55,17 @@ struct AskDrawer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            grabber
+            if !fills { grabber }
             header
             Divider()
             transcript
             Divider()
             composer
         }
-        .frame(height: height)
+        .frame(height: fills ? nil : height)
+        .frame(maxHeight: fills ? .infinity : nil)
         .background(Theme.surface)
-        .onAppear { focused = true }
+        .onAppear { if !fills { focused = true } }
         .onExitCommand { app.ask.close() }
     }
 
@@ -75,7 +78,9 @@ struct AskDrawer: View {
         .contentShape(Rectangle())
         .onHover { inside in
             hovering = inside
+            #if os(macOS)
             if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+            #endif
         }
         .gesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -88,7 +93,12 @@ struct AskDrawer: View {
                 .onEnded { _ in dragStart = nil }
         )
         .onTapGesture(count: 2) { storedHeight = Self.defaultHeight }
-        .onDisappear { if hovering { NSCursor.pop(); hovering = false } }
+        .onDisappear {
+            #if os(macOS)
+            if hovering { NSCursor.pop() }
+            #endif
+            hovering = false
+        }
         .help("Drag to resize; double-click to reset")
         .accessibilityLabel("Resize Ask AI")
     }
@@ -110,9 +120,11 @@ struct AskDrawer: View {
                 .buttonStyle(.plain).foregroundStyle(Theme.ink2)
                 .help("Clear the conversation")
                 .disabled(app.ask.messages.isEmpty && !app.ask.isThinking)
-            Button { app.ask.close() } label: { Image(systemName: "xmark").frame(width: 24, height: 24) }
-                .buttonStyle(.plain).foregroundStyle(Theme.ink2)
-                .help("Close (Esc)")
+            if !fills {
+                Button { app.ask.close() } label: { Image(systemName: "xmark").frame(width: 24, height: 24) }
+                    .buttonStyle(.plain).foregroundStyle(Theme.ink2)
+                    .help("Close (Esc)")
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 7)
     }
@@ -133,7 +145,7 @@ struct AskDrawer: View {
                     if ask.isThinking { thinking(partial: ask.partial) }
                     switch ask.status {
                     case .needsSignIn:
-                        notice("Not signed in to \(AIHub.shared.selected.displayName). Use the AI chip at the top of this panel to sign in or choose another model.", retry: false)
+                        notice("Not signed in to \(AIHub.shared.selected.displayName). \(Platform.isMac ? "Use the AI chip at the top of this panel" : "Open Settings \u{203A} AI") to sign in or choose another model.", retry: false)
                     case .failed(let m):
                         AIFailureView(message: m) { app.ask.retry(game: app.game, review: app.review, node: app.currentID) }
                     default: EmptyView()
@@ -202,7 +214,7 @@ struct AskDrawer: View {
                             return .handled
                         }
                     if ask.draft.isEmpty {
-                        Text(reason ?? "Ask a question\u{2026}  (Return sends)")
+                        Text(reason ?? (Platform.isMac ? "Ask a question\u{2026}  (Return sends)" : "Ask a question\u{2026}"))
                             .font(.system(size: 13)).foregroundStyle(Theme.ink3)
                             .padding(.leading, 5).padding(.top, 1).allowsHitTesting(false)
                     }

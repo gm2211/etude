@@ -4,9 +4,17 @@ import ChessCore
 
 @Observable @MainActor
 final class EngineSettings {
+    #if os(macOS)
     static let hashSizes = [64, 128, 256, 512, 1024, 2048]
-    static let lineRange = 1...5
     static var threadRange: ClosedRange<Int> { 1...max(1, ProcessInfo.processInfo.activeProcessorCount) }
+    static let defaultHash = EngineConfig.defaultHash
+    #else
+    // iOS: the analysis, play and AI-tool engines share the app's memory and the phone's cores.
+    static let hashSizes = [16, 32, 64, 128, 256]
+    static var threadRange: ClosedRange<Int> { 1...max(1, min(UCIEngine.performanceCoreCount, 4)) }
+    static let defaultHash = 64
+    #endif
+    static let lineRange = 1...5
     private static let key = "engineSettings"
     private static let threadsMigratedKey = "engineThreadsDefaultMigrated"
 
@@ -24,7 +32,8 @@ final class EngineSettings {
             }
             config = Self.clamped(saved)
         } else {
-            config = Self.clamped(EngineConfig(threads: EngineConfig.defaultThreads(performanceCores: UCIEngine.performanceCoreCount)))
+            config = Self.clamped(EngineConfig(threads: EngineConfig.defaultThreads(performanceCores: UCIEngine.performanceCoreCount),
+                                               hash: Self.defaultHash))
         }
         UserDefaults.standard.set(true, forKey: Self.threadsMigratedKey)
     }
@@ -33,7 +42,7 @@ final class EngineSettings {
         var c = c
         c.lines = min(max(c.lines, lineRange.lowerBound), lineRange.upperBound)
         c.threads = min(max(c.threads, threadRange.lowerBound), threadRange.upperBound)
-        c.hash = hashSizes.min { abs($0 - c.hash) < abs($1 - c.hash) } ?? EngineConfig.defaultHash
+        c.hash = hashSizes.min { abs($0 - c.hash) < abs($1 - c.hash) } ?? defaultHash
         return c
     }
 

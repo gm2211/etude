@@ -1,0 +1,119 @@
+name: Etude
+options:
+  bundleIdPrefix: app.chesslens
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0"
+packages:
+  ChessCore:
+    path: ../mac/Packages/ChessCore
+  BoardVision:
+    path: ../mac/Packages/BoardVision
+  VoiceKit:
+    path: ../mac/Packages/VoiceKit
+  StockfishKit:
+    path: Packages/StockfishKit
+targets:
+  Etude:
+    type: application
+    platform: iOS
+    sources:
+      # The Mac app's sources, shared: platform differences are #if os(macOS) inside them.
+      - path: ../mac/ChessLens
+        group: Shared
+        excludes:
+          - Info.plist
+          - ChessLens.entitlements
+          - ChessLensApp.swift
+          - Snapshots/SimulationMode.swift
+          - LLM/LLMSidecar.swift
+          - Narration/KokoroNarrator.swift
+          - Resources/AppIcon-1024.png
+          - Resources/Stockfish.entitlements
+          - Resources/Sidecar.entitlements
+      - path: Etude
+        excludes:
+          - Info.plist
+      # A real board screenshot for the import-confirm snapshot (runs the real recognizer).
+      - path: ../mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/RealBoards/lichess-chessnut-green-white-10.jpg
+        group: Etude/Snapshots
+        buildPhase: resources
+    dependencies:
+      - package: ChessCore
+      - package: BoardVision
+      - package: VoiceKit
+      - package: StockfishKit
+    postCompileScripts:
+      # Stockfish runs in process (StockfishKit); its nets ship as plain files in Resources/Networks (UCIEngine picks
+      # the bigger one as EvalFile by size, so they are copied, never linked), with its licence next to them.
+      - name: Embed Stockfish nets
+        basedOnDependencyAnalysis: false
+        script: |
+          NETS="${SRCROOT}/vendor/nets"
+          ls "$NETS"/nn-*.nnue >/dev/null 2>&1 && [ -f "$NETS/Copying.txt" ] || { echo "error: the Stockfish nets are missing at ${NETS}. Run ios/scripts/build-stockfish-ios.sh first." >&2; exit 1; }
+          DEST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          mkdir -p "$DEST/Networks"
+          for f in "$NETS"/nn-*.nnue; do
+            n="$DEST/Networks/$(basename "$f")"
+            [ -f "$n" ] && [ ! -L "$n" ] && [ "$(stat -f %z "$n")" = "$(stat -L -f %z "$f")" ] || cp -fL "$f" "$n"
+          done
+          cp -fL "$NETS/Copying.txt" "$DEST/Stockfish-Copying.txt"
+    info:
+      path: Etude/Info.plist
+      properties:
+        CFBundleDisplayName: Étude
+        CFBundleName: Étude
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.board-games
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen:
+          UIColorName: bg
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleURLName: app.chesslens.Etude
+            CFBundleURLSchemes: [etude]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Portable Game Notation
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [app.chesslens.pgn]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: app.chesslens.pgn
+            UTTypeDescription: Portable Game Notation
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [pgn]
+              public.mime-type: [application/x-chess-pgn]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.chesslens.Etude
+        PRODUCT_NAME: Etude
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconiOS
+        CODE_SIGN_STYLE: Automatic
+        # Stockfish.xcframework ships arm64-only simulator and device slices.
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        # Apple Intelligence (iOS 26+) is only touched behind #available; weak-link so iOS 17 still launches.
+        OTHER_LDFLAGS: "-weak_framework FoundationModels"

@@ -1,5 +1,7 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#endif
 import Observation
 import os
 import ChessCore
@@ -58,7 +60,7 @@ enum AIProviderID: String, CaseIterable, Codable, Identifiable {
         case .grok: "Sign in with SuperGrok, or paste an xAI API key."
         case .groq: "Create a key at console.groq.com."
         case .huggingface: "Create an access token with Inference Providers permission."
-        case .apple: "Runs on this Mac. Nothing is sent anywhere."
+        case .apple: Platform.isMac ? "Runs on this Mac. Nothing is sent anywhere." : "Runs on this device. Nothing is sent anywhere."
         }
     }
 
@@ -75,6 +77,13 @@ enum AIProviderID: String, CaseIterable, Codable, Identifiable {
     }
 
     var usesSidecar: Bool { self != .apple }
+}
+
+/// A provider's sign-in page, shown in the app on iOS.
+struct SignInPage: Identifiable, Equatable {
+    var provider: AIProviderID
+    var url: URL
+    var id: String { provider.rawValue + url.absoluteString }
 }
 
 struct AIProviderState: Equatable {
@@ -128,6 +137,9 @@ final class AIHub {
     private(set) var deviceCode: [AIProviderID: String] = [:]
     /// The page the current sign-in opened, shown as a link in case the browser didn't come up.
     private(set) var signInURL: [AIProviderID: URL] = [:]
+    /// iOS: the sign-in page shown in the app (a Safari sheet), so the app stays in front and the provider's loopback
+    /// listener keeps serving until the sign-in completes. Cleared when the sign-in ends.
+    var browserPage: SignInPage?
 
     var current: AIProviderState { states[selected] ?? AIProviderState() }
     var isReady: Bool { current.ready }
@@ -152,6 +164,7 @@ final class AIHub {
 
     /// Re-reads one provider's status (nil = all of them). Never signs in.
     func refresh(_ id: AIProviderID? = nil) async {
+        if frozen { return }
         let ids = id.map { [$0] } ?? AIProviderID.allCases
         await withTaskGroup(of: Void.self) { group in
             for p in ids { group.addTask { await self.load(p) } }
@@ -200,12 +213,16 @@ final class AIHub {
         guard id.usesSidecar else { throw LLMError.server(code: "unsupported", message: "Apple Intelligence needs no sign-in.") }
         signingIn.insert(id)
         signInURL[id] = nil
-        defer { signingIn.remove(id); deviceCode[id] = nil }
+        defer { signingIn.remove(id); deviceCode[id] = nil; if browserPage?.provider == id, !awaitingCode.contains(id) { browserPage = nil } }
         let status = try await sidecar.signIn(provider: id.rawValue, apiKey: apiKey, paste: paste) { [weak self] url, code in
             Task { @MainActor in
                 if let code { self?.setDeviceCode(code, for: id) }
                 self?.signInURL[id] = url
+                #if os(macOS)
                 Self.openInBrowser(url)
+                #else
+                self?.browserPage = SignInPage(provider: id, url: url)
+                #endif
             }
         }
         if !status.awaitingCode { signInURL[id] = nil }
@@ -213,9 +230,18 @@ final class AIHub {
     }
 
     static func openInBrowser(_ url: URL) {
+        #if os(macOS)
         NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             if let error { aiLog.error("Couldn't open \(url.host() ?? "", privacy: .public) in the browser: \(error.localizedDescription, privacy: .public)") }
         }
+        #else
+        // Shown in the app (see `browserPage`) for whichever provider is signing in; otherwise handed to Safari.
+        if let id = shared.signingIn.first ?? shared.awaitingCode.first {
+            shared.browserPage = SignInPage(provider: id, url: url)
+        } else {
+            Platform.open(url)
+        }
+        #endif
     }
 
     private func setDeviceCode(_ code: String, for id: AIProviderID) {
@@ -226,6 +252,16 @@ final class AIHub {
     func submitCode(_ id: AIProviderID, code: String) async throws {
         apply(try await sidecar.submitCode(provider: id.rawValue, code: code), to: id)
     }
+
+    /// Snapshot mode: a provider shown as signed in, without the sidecar.
+    func installForSnapshot(_ id: AIProviderID, account: String, models: [LLMModel]) {
+        _selected = id
+        states[id] = AIProviderState(ready: true, account: account, models: models)
+        frozen = true
+    }
+
+    /// Snapshot mode: statuses stay as installed (no sidecar calls).
+    @ObservationIgnored private var frozen = false
 
     func signOut(_ id: AIProviderID) async {
         if id.usesSidecar { try? await sidecar.signOut(provider: id.rawValue) }

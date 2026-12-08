@@ -1,6 +1,10 @@
 import Foundation
 import Observation
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import ChessCore
 
 struct EngineLine: Identifiable, Equatable {
@@ -141,6 +145,7 @@ final class EngineController {
     }
 
     private func observeActivity() {
+        #if os(macOS)
         let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
         func watch(_ center: NotificationCenter, _ name: Notification.Name, _ change: @escaping @Sendable (inout ActivityGate) -> Void) {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -164,6 +169,15 @@ final class EngineController {
                 }
             }
         }
+        #else
+        // iOS: the app is active or it isn't (backgrounded, app switcher, screen locked); there is one window.
+        let nc = NotificationCenter.default
+        for (name, active) in [(UIApplication.didBecomeActiveNotification, true), (UIApplication.willResignActiveNotification, false)] {
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateGate { $0.appActive = active } }
+            }
+        }
+        #endif
     }
 
     private func updateGate(_ change: (inout ActivityGate) -> Void) {

@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 
 /// AI provider picker and setup: a provider list with status dots, then the selected provider's sign-in
 /// (OAuth button plus a paste-code fallback, or a key field with a setup link, or Apple's availability),
@@ -25,7 +24,13 @@ struct AIProvidersView: View {
             if let error { Notice(kind: .error, text: error) }
         }
         .padding(14)
+        #if os(macOS)
         .frame(width: 340, alignment: .leading)
+        #else
+        .frame(maxWidth: 480, alignment: .leading)
+        // The sign-in page opens inside the app (see AIHub.browserPage).
+        .sheet(item: Bindable(hub).browserPage) { SignInBrowser(page: $0) }
+        #endif
         .task { await hub.refresh() }
         .onChange(of: hub.selected) { _, _ in reset() }
     }
@@ -103,7 +108,14 @@ struct AIProvidersView: View {
         if hub.signingIn.contains(id) {
             if let c = hub.deviceCode[id] {
                 Text("Enter this code in your browser:").font(.system(size: 12)).foregroundStyle(Theme.ink2)
+                #if os(macOS)
                 Text(c).font(.mono(16, weight: .semibold)).foregroundStyle(Theme.ink).textSelection(.enabled)
+                #else
+                HStack(spacing: 10) {
+                    Text(c).font(.mono(24, weight: .semibold)).foregroundStyle(Theme.ink).textSelection(.enabled)
+                    Button("Copy") { Pasteboard.setString(c) }.buttonStyle(QuietButtonStyle())
+                }
+                #endif
             } else {
                 Text("Finish signing in in your browser.").font(.system(size: 12)).foregroundStyle(Theme.ink2)
             }
@@ -136,10 +148,14 @@ struct AIProvidersView: View {
     @ViewBuilder private var browserLink: some View {
         if let url = hub.signInURL[id] {
             HStack(spacing: 10) {
+                #if os(macOS)
                 Button("Open browser again") { AIHub.openInBrowser(url) }.buttonStyle(.link)
+                #else
+                Button("Show sign-in page") { hub.browserPage = SignInPage(provider: id, url: url) }.buttonStyle(.link)
+                Link("Open in Safari", destination: url)
+                #endif
                 Button("Copy link") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                    Pasteboard.setString(url.absoluteString)
                 }.buttonStyle(.link)
             }
             .font(.system(size: 11.5))

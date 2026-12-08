@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 
 /// Design tokens shared with the web version (see Assets.xcassets/Colors, generated from web/index.html).
 enum Theme {
@@ -47,10 +46,7 @@ enum Theme {
     }
 
     private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let c = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
-        })
+        Color(light: light, dark: dark)
     }
 }
 

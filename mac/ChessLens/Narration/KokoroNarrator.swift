@@ -1,3 +1,4 @@
+#if canImport(KokoroTTS)
 import Foundation
 import AVFoundation
 import KokoroTTS
@@ -222,3 +223,4 @@ extension KokoroNarrator: Narrator {
     func speak(_ text: String) async { _ = await speak(text, voice: settingsVoice) }
     func prepare(_ texts: [String]) { prepare(texts, voice: settingsVoice) }
 }
+#endif

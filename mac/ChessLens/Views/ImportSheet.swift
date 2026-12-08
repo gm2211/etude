@@ -50,7 +50,7 @@ struct ImportSheet: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             if kind == .image {
-                if let img = NSImage(contentsOf: url) { app.importer.recognize(image: img) }
+                if let img = PlatformImage.load(contentsOf: url) { app.importer.recognize(image: img) }
                 else { app.showToast("That image could not be read.") }
             } else if let data = try? Data(contentsOf: url),
                       let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
@@ -103,7 +103,7 @@ private struct PGNTab: View {
             }
             HStack(spacing: 8) {
                 Button("Paste from clipboard") {
-                    if let s = NSPasteboard.general.string(forType: .string) { importer.pgnText = s }
+                    if let s = Pasteboard.string { importer.pgnText = s }
                     else { app.showToast("The clipboard has no text.") }
                 }
                 Button("Open file\u{2026}", action: openFile)
@@ -318,7 +318,7 @@ private struct ScreenshotTab: View {
     @ViewBuilder
     private var thumbnail: some View {
         if let img = app.importer.shotImage {
-            Image(nsImage: img).resizable().scaledToFit()
+            Image(platformImage: img).resizable().scaledToFit()
                 .frame(maxWidth: 160, maxHeight: 160)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.line2, lineWidth: 1))
@@ -368,7 +368,7 @@ struct ScreenshotConfirmView: View {
 struct PositionEditor: View {
     @Environment(AppModel.self) private var app
     @Binding var draft: ScreenshotDraft
-    var image: NSImage? = nil
+    var image: PlatformImage? = nil
     let close: () -> Void
     let reset: () -> Void
     var resetLabel: String? = nil
@@ -416,7 +416,7 @@ struct PositionEditor: View {
                               onTap: { tap($0) }, onSecondaryTap: { erase($0) })
                     .frame(width: 250, height: 250)
                     if let img = image {
-                        Image(nsImage: img).resizable().scaledToFit().frame(maxWidth: 120, maxHeight: 90)
+                        Image(platformImage: img).resizable().scaledToFit().frame(maxWidth: 120, maxHeight: 90)
                             .clipShape(RoundedRectangle(cornerRadius: 3))
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Theme.line2, lineWidth: 1))
                     }

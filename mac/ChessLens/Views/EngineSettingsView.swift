@@ -30,7 +30,7 @@ struct EngineSettingsForm: View {
                 }
                 .labelsHidden().pickerStyle(.menu).fixedSize()
             }
-            row("Pause when the Mac is hot or in Low Power Mode", "Analysis stops by itself to cool the Mac down and resumes when it has.") {
+            row("Pause when the \(Platform.deviceName) is hot or in Low Power Mode", "Analysis stops by itself to cool the \(Platform.deviceName) down and resumes when it has.") {
                 Toggle("", isOn: Binding(get: { c.pauseWhenHot }, set: { v in settings.edit { $0.pauseWhenHot = v } }))
                     .toggleStyle(.switch).labelsHidden().controlSize(.small)
             }

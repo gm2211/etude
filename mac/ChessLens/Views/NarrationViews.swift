@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(KokoroTTS)
 import KokoroTTS
+#endif
 import VoiceKit
 
 /// Which Settings tab is showing (`settings.tab`), so "Get More Voices…" can open Settings at Voice.
@@ -12,7 +14,11 @@ enum SettingsTab {
 struct NarrationMenu: View {
     let player: LessonPlayer
     private let settings = NarrationSettings.shared
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    @Environment(AppModel.self) private var app
+    #endif
     @AppStorage(SettingsTab.key) private var settingsTab = SettingsTab.engine
 
     var body: some View {
@@ -26,7 +32,11 @@ struct NarrationMenu: View {
             Divider()
             Button("Get More Voices\u{2026}") {
                 settingsTab = SettingsTab.voice
+                #if os(macOS)
                 openSettings()
+                #else
+                app.showSettings = true
+                #endif
             }
         } label: {
             Image(systemName: player.narrate ? "speaker.wave.2.fill" : "speaker.slash.fill")
@@ -84,7 +94,9 @@ struct NarrationSettingsView: View {
             }
 
             Section("Apple voices") { appleVoices }
-            Section("Natural voice") { kokoroRow }
+            if VoiceLibrary.kokoroSupported {
+                Section("Natural voice") { kokoroRow }
+            }
         }
         .formStyle(.grouped)
         .onChange(of: settings.voice) { if playing { sample.stop() } }
@@ -108,9 +120,9 @@ struct NarrationSettingsView: View {
 
     private var caption: String {
         switch settings.effectiveVoice {
-        case .kokoro: "Kokoro runs on this Mac; nothing is sent anywhere."
-        case .system(nil): "The best English voice on this Mac. A better one you install is used automatically."
-        case .system: "A macOS system voice."
+        case .kokoro: "Kokoro runs on this \(Platform.deviceName); nothing is sent anywhere."
+        case .system(nil): "The best English voice on this \(Platform.deviceName). A better one you install is used automatically."
+        case .system: Platform.isMac ? "A macOS system voice." : "An iOS system voice."
         }
     }
 
@@ -135,10 +147,12 @@ struct NarrationSettingsView: View {
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Get Ava (Premium) \u{2014} free from Apple")
-                Text("In System Settings \u{203A} Accessibility \u{203A} Spoken Content, choose System Voice \u{203A} Manage Voices\u{2026} and download Ava (Premium) under English. It appears here when you come back to Étude.")
+                Text(Platform.isMac
+                     ? "In System Settings \u{203A} Accessibility \u{203A} Spoken Content, choose System Voice \u{203A} Manage Voices\u{2026} and download Ava (Premium) under English. It appears here when you come back to Étude."
+                     : "In Settings \u{203A} Accessibility \u{203A} Spoken Content \u{203A} Voices \u{203A} English, download Ava (Premium). It appears here when you come back to Étude.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Button("Open Spoken Content Settings\u{2026}") { VoiceLibrary.openSpokenContentSettings() }
+            Button(Platform.isMac ? "Open Spoken Content Settings\u{2026}" : "Open Settings") { VoiceLibrary.openSpokenContentSettings() }
         }
         Text(installedSummary).font(.callout).foregroundStyle(.secondary)
     }
@@ -178,7 +192,7 @@ struct NarrationSettingsView: View {
         switch library.kokoro {
         case .installed: library.kokoroIsBundled ? "Included in this build. Voices: Heart, Bella, Emma, Michael."
             : "Installed, \(kokoroBytes) on disk. Voices: Heart, Bella, Emma, Michael."
-        case .notInstalled, .working: "A neural voice (Heart, Bella, Emma, Michael) that runs on this Mac. Nothing is sent anywhere."
+        case .notInstalled, .working: "A neural voice (Heart, Bella, Emma, Michael) that runs on this \(Platform.deviceName). Nothing is sent anywhere."
         }
     }
 
