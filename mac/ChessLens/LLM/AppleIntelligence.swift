@@ -16,7 +16,7 @@ enum AppleIntelligence {
 
     static func availability() -> Availability {
         #if canImport(FoundationModels)
-        if #available(macOS 26, *) {
+        if #available(macOS 26, iOS 26, *) {
             switch SystemLanguageModel.default.availability {
             case .available:
                 return Availability(ready: true)
@@ -37,7 +37,7 @@ enum AppleIntelligence {
     static func stream(system: String, prompt: String, maxTokens: Int?) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             #if canImport(FoundationModels)
-            if #available(macOS 26, *) {
+            if #available(macOS 26, iOS 26, *) {
                 let task = Task {
                     do {
                         let session = system.isEmpty ? LanguageModelSession() : LanguageModelSession(instructions: system)

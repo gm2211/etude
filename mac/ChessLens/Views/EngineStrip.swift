@@ -5,7 +5,13 @@ import ChessCore
 /// Click to unfold every MultiPV line; the gear opens the engine settings. On/off lives in the window toolbar.
 struct EngineStrip: View {
     @Environment(AppModel.self) private var app
-    @AppStorage("engineStripExpanded") private var expanded = false
+    @AppStorage("engineStripExpanded") private var storedExpanded = false
+    /// Every line shown, with no fold (the iPhone's Engine tab).
+    var alwaysExpanded = false
+    private var expanded: Bool {
+        get { alwaysExpanded || storedExpanded }
+        nonmutating set { storedExpanded = newValue }
+    }
     @State private var showSettings = false
 
     var body: some View {
@@ -141,7 +147,7 @@ struct EngineStrip: View {
         }
         .buttonStyle(.borderless)
         .help("Engine settings: \(footerText)")
-        .popover(isPresented: $showSettings, arrowEdge: .bottom) {
+        .panelPopover(isPresented: $showSettings, sheetOnPhone: true) {
             EngineSettingsForm(settings: settings).padding(16).frame(width: 330)
         }
     }

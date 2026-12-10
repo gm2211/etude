@@ -1,6 +1,10 @@
 import Foundation
 import Observation
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import UniformTypeIdentifiers
 import ChessCore
 
@@ -79,6 +83,8 @@ final class AppModel {
     var confirmClearExplored = false                 // the alert before clearing a lot of moves
     var playSession: PlaySession?                    // "Continue against engine", see AppModel+Play
     var showPlaySetup = false
+    /// iOS: the Settings sheet (the Mac has a Settings window instead).
+    var showSettings = false
 
     let engine = EngineController()
     let review = ReviewModel()
@@ -385,8 +391,7 @@ final class AppModel {
     // MARK: Export
 
     func copy(_ string: String, label: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(string, forType: .string)
+        Pasteboard.setString(string)
         showToast("\(label) copied")
     }
 
@@ -461,7 +466,7 @@ final class AppModel {
         }
     }
 
-    func handleImage(_ image: NSImage) {
+    func handleImage(_ image: PlatformImage) {
         importer.recognize(image: image)
         showImport = true
     }
@@ -471,7 +476,7 @@ final class AppModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         if let type = UTType(filenameExtension: ext), type.conforms(to: .image) {
-            if let img = NSImage(contentsOf: url) { handleImage(img) } else { showToast("That image could not be read.") }
+            if let img = PlatformImage.load(contentsOf: url) { handleImage(img) } else { showToast("That image could not be read.") }
             return
         }
         guard let data = try? Data(contentsOf: url),
@@ -491,8 +496,10 @@ final class AppModel {
 
     /// ⌘V anywhere: image → screenshot flow, text → FEN or PGN.
     /// Outside the import sheet the paste goes through the same confirmation card as a drop.
-    func handlePasteboard(_ pb: NSPasteboard = .general) {
+    func handlePasteboard() {
         let confirm = !showImport
+        #if os(macOS)
+        let pb = NSPasteboard.general
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            let url = urls.first {
             if confirm { stageFile(url) } else { handleFileURL(url) }
@@ -506,6 +513,27 @@ final class AppModel {
             if confirm { stageImage(image) } else { handleImage(image) }
             return
         }
+        #else
+        // One read per kind: each read of UIPasteboard can show the system's paste prompt.
+        let board = UIPasteboard.general
+        if board.hasImages, let image = board.image {
+            if confirm { stageImage(image) } else { handleImage(image) }
+            return
+        }
+        if board.hasStrings, let text = board.string, !text.isEmpty {
+            if confirm { stageText(text) } else { handleText(text) }
+            return
+        }
+        if board.hasURLs, let url = board.url {
+            if confirm { stageText(url.absoluteString) } else { handleText(url.absoluteString) }
+            return
+        }
+        if board.hasStrings || board.hasImages || board.hasURLs {
+            // Something is there but iOS did not let us read it (Paste from Other Apps: Deny, or the prompt declined).
+            showToast("Pasting wasn't allowed. Use the Paste button, or allow Paste from Other Apps in Settings › \(Platform.appName).")
+            return
+        }
+        #endif
         showToast("Nothing to paste. Copy a PGN, a FEN or a board screenshot first.")
     }
 

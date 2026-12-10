@@ -5,7 +5,7 @@ import PackageDescription
 // picking the best installed system voice, and fetching / verifying / unpacking the Kokoro model into Application Support.
 let package = Package(
     name: "VoiceKit",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "VoiceKit", targets: ["VoiceKit"])],
     targets: [
         .target(name: "VoiceKit"),

@@ -13,6 +13,11 @@ enum EtudeMain {
             MainActor.assumeIsolated { SnapshotRunner.run(into: dir) }
             exit(0)
         }
+        if let i = args.firstIndex(of: "--render-window-snapshots") {
+            let dir = args.indices.contains(i + 1) ? args[i + 1] : "window-snapshots"
+            MainActor.assumeIsolated { WindowSnapshotRunner.run(into: dir) }
+            exit(0)
+        }
         if args.contains("--simulate-video") {
             let ok = MainActor.assumeIsolated { SimulationRunner.run() }
             exit(ok ? 0 : 1)

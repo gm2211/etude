@@ -135,6 +135,8 @@ private func branchPreview(_ g: Game, from id: Int, plies: Int = 8) -> String {
 /// `lineTip`, which changes only when the user switches to another line.
 struct MoveListView: View {
     @Environment(AppModel.self) private var app
+    /// The review summary above the moves (the iPhone shows it in its own Review tab instead).
+    var showsSummary = true
 
     var body: some View {
         let reviewed = app.review.hasResults && !app.hidesEvaluation
@@ -147,7 +149,7 @@ struct MoveListView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if reviewed {
+                    if reviewed && showsSummary {
                         ReviewSummarySection()
                         Divider().padding(.bottom, 6)
                     }

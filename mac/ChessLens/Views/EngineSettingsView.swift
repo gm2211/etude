@@ -13,7 +13,7 @@ struct EngineSettingsForm: View {
                     Text("\(c.lines)").font(.mono(13)).frame(minWidth: 22, alignment: .trailing)
                 }
             }
-            row("Analyze each position for", "Analysis stops by itself after this long and keeps its lines. Press Keep thinking to continue. It also pauses while the window is hidden or the app is in the background.") {
+            row("Analyze each position for", "Analysis stops by itself after this long and keeps its lines. Press Keep thinking to continue. It also pauses while \(Platform.isMac ? "the window is hidden or " : "")the app is in the background.") {
                 Picker("Time", selection: Binding(get: { c.budgetSeconds }, set: { v in settings.edit { $0.budgetSeconds = v } })) {
                     ForEach(EngineConfig.budgetChoices, id: \.self) { Text(EngineConfig.budgetLabel($0)).tag($0) }
                 }
@@ -30,7 +30,7 @@ struct EngineSettingsForm: View {
                 }
                 .labelsHidden().pickerStyle(.menu).fixedSize()
             }
-            row("Pause when the Mac is hot or in Low Power Mode", "Analysis stops by itself to cool the Mac down and resumes when it has.") {
+            row("Pause when the \(Platform.deviceName) is hot or in Low Power Mode", "Analysis stops by itself to cool the \(Platform.deviceName) down and resumes when it has.") {
                 Toggle("", isOn: Binding(get: { c.pauseWhenHot }, set: { v in settings.edit { $0.pauseWhenHot = v } }))
                     .toggleStyle(.switch).labelsHidden().controlSize(.small)
             }

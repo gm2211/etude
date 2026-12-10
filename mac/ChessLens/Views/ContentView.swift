@@ -4,68 +4,20 @@ import ChessCore
 
 struct ContentView: View {
     @Environment(AppModel.self) private var app
-    @FocusState private var focused: Bool
     /// The side panel's width, kept across launches. Clamped on use: the window may have shrunk since.
     @AppStorage("inspector.width") private var inspectorStored: Double = ContentView.defaultInspector
-    static let minInspector: CGFloat = 320
+    static var minInspector: CGFloat { 320 }
     static let defaultInspector: Double = 380
 
-    private func inspectorWidth(in total: CGFloat) -> CGFloat {
-        min(max(CGFloat(inspectorStored), Self.minInspector), max(Self.minInspector, total * 0.5))
-    }
-
     var body: some View {
-        @Bindable var app = app
-        GeometryReader { geo in
-            let w = inspectorWidth(in: geo.size.width)
-            HStack(spacing: 0) {
-                BoardColumn()
-                    .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.bg)
-                if app.showInspector {
-                    InspectorResizeHandle(width: $inspectorStored, range: Double(Self.minInspector)...Double(max(Self.minInspector, geo.size.width * 0.5)),
-                                          fallback: Self.defaultInspector)
-                        .zIndex(1)
-                    InspectorView()
-                        .frame(width: w)
-                        .frame(maxHeight: .infinity)
-                        .transition(.move(edge: .trailing))
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .animation(.easeOut(duration: 0.2), value: app.showInspector)
+        MainSplit()
             .navigationTitle(app.title)
             .navigationSubtitle(app.subtitle)
             .toolbar { toolbar }
-            .sheet(isPresented: $app.showImport) { ImportSheet() }
-            .alert("Clear \(app.exploredCount) explored moves?", isPresented: $app.confirmClearExplored) {
-                Button("Clear", role: .destructive) { app.clearExploredLines() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes the lines you played yourself. The game and its own variations stay.")
-            }
-            .alert("Remove all side lines?", isPresented: $app.confirmClearSideLines) {
-                Button("Remove", role: .destructive) { app.clearSideLines() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes every branch off the main game line, including variations that came with the imported game.")
-            }
-            .sheet(isPresented: $app.showPlaySetup, onDismiss: { focused = true }) { PlaySetupSheet() }
-            .fileImporter(isPresented: $app.showFileImporter, allowedContentTypes: ImportSheet.pgnTypes) { result in
-                if case .success(let url) = result { app.handleFileURL(url) }
-            }
-            .onDrop(of: [.fileURL, .image, .url, .plainText], isTargeted: $app.isDropTargeted) { providers in handleDrop(providers) }
-            .overlay { if app.isDropTargeted { dropOverlay } }
-            .overlay { if app.pendingImport != nil { ImportConfirmCard(inspectorWidth: app.showInspector ? inspectorShownWidth + 1 : 0) } }
-            .overlay(alignment: .bottom) { toast }
-            .focusable()
-            .focused($focused)
-            .focusEffectDisabled()
-            .onKeyPress(phases: [.down, .repeat]) { press in handleKey(press) }
-            .onAppear { focused = true; PasteMonitor.install(app) }
-            .onChange(of: app.showImport) { _, shown in if !shown { focused = true } }
-            .onChange(of: app.ask.isOpen) { _, open in if !open { focused = true } }       // arrow keys work again
+            .modifier(AppChrome(cardInset: app.showInspector ? inspectorShownWidth + 1 : 0))
+            #if os(macOS)
+            .onAppear { PasteMonitor.install(app) }
+            #endif
     }
 
     /// Last width the panel was laid out at, for the import card's offset.
@@ -100,88 +52,59 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Pieces
+}
 
-    private var toast: some View {
-        Group {
-            if let t = app.toastText {
-                Text(t)
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(Theme.bg)
-                    .padding(.horizontal, 16).padding(.vertical, 9)
-                    .background(Theme.ink, in: RoundedRectangle(cornerRadius: 6))
-                    .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
-                    .padding(.bottom, 22)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: app.toastText)
+// MARK: - Board and side panel
+
+/// The board column and, when shown, the resizable side panel (the Mac window, and the iPad in regular width).
+/// On the iPad the panel keeps one width for portrait and another for landscape, so the board gets the room.
+struct MainSplit: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage("inspector.width") private var inspectorStored: Double = ContentView.defaultInspector
+    #if os(iOS)
+    @AppStorage("inspector.width.portrait") private var portraitStored: Double = 340
+    @AppStorage("inspector.width.landscape") private var landscapeStored: Double = 400
+    #endif
+    /// The board column never gets narrower than this; the panel gives way first.
+    private static var minBoardColumn: CGFloat { Platform.isMac ? 460 : 340 }
+
+    private func inspectorWidth(_ stored: Double, in total: CGFloat) -> CGFloat {
+        // iPad: the board keeps at least `minBoardColumn`; the Mac window's own minimum size takes care of that there.
+        let most = Platform.isMac ? max(ContentView.minInspector, total * 0.5)
+            : max(ContentView.minInspector, min(total * 0.5, total - Self.minBoardColumn))
+        return min(max(CGFloat(stored), ContentView.minInspector), most)
     }
 
-    private var dropOverlay: some View {
-        ZStack {
-            Theme.accentSoft.opacity(0.7)
-            VStack(spacing: 8) {
-                Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 34))
-                Text("Drop a game, position, screenshot or link").font(.display(24))
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(30)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+    private func storedWidth(portrait: Bool) -> Binding<Double> {
+        #if os(iOS)
+        portrait ? $portraitStored : $landscapeStored
+        #else
+        $inspectorStored
+        #endif
     }
 
-    // MARK: Input
-
-    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        if app.pendingImport != nil { return .ignored }       // the confirmation card owns the keyboard
-        // ⌥↑ / ⌥↓ pick the previous/next alternative at the current move's fork (↑/↓ alone go to first/last).
-        if press.modifiers.contains(.option), !press.modifiers.contains(.command), !press.modifiers.contains(.control),
-           press.key == .upArrow || press.key == .downArrow {
-            app.cycleBranch(press.key == .upArrow ? -1 : 1)
-            return .handled
-        }
-        if press.modifiers.contains(.command) || press.modifiers.contains(.control) || press.modifiers.contains(.option) { return .ignored }
-        // While a lesson plays, Space / ← / → / Esc drive it; other keys (↑, ↓, F) keep their usual meaning and
-        // navigating with them ends the lesson.
-        if let v = app.video {
-            switch press.key {
-            case .space: v.togglePlay(); return .handled
-            case .leftArrow: v.previous(); return .handled
-            case .rightArrow: v.next(); return .handled
-            case .escape: app.closeLesson(); return .handled
-            default: break
+    var body: some View {
+        GeometryReader { geo in
+            let stored = storedWidth(portrait: geo.size.width < geo.size.height)
+            let w = inspectorWidth(stored.wrappedValue, in: geo.size.width)
+            HStack(spacing: 0) {
+                BoardColumn()
+                    .frame(minWidth: Self.minBoardColumn, maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.bg)
+                if app.showInspector {
+                    InspectorResizeHandle(width: stored,
+                                          range: Double(ContentView.minInspector)...Double(max(ContentView.minInspector, geo.size.width * 0.5)),
+                                          fallback: Platform.isMac ? ContentView.defaultInspector : (geo.size.width < geo.size.height ? 340 : 400))
+                        .zIndex(1)
+                    InspectorView()
+                        .frame(width: w)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .trailing))
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        if let p = app.lessonPlayer {
-            switch press.key {
-            case .space: p.togglePlay(); return .handled
-            case .leftArrow: p.previous(); return .handled
-            case .rightArrow: p.next(); return .handled
-            case .escape: app.closeLesson(); return .handled
-            default: break
-            }
-        }
-        switch press.key {
-        case .escape:
-            guard app.lessonFocus != nil else { return .ignored }
-            app.clearLessonFocus()
-        case .leftArrow: app.back()
-        case .rightArrow: app.forward()
-        case .upArrow, .home: app.first()
-        case .downArrow, .end: app.last()
-        default:
-            if press.characters.lowercased() == "f" { app.toggleFlip() } else { return .ignored }
-        }
-        return .handled
-    }
-
-    private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        DropLoader.load(providers) { app.handleDropped($0) }
+        .animation(.easeOut(duration: 0.2), value: app.showInspector)
     }
 }
 
@@ -189,15 +112,57 @@ struct ContentView: View {
 
 struct BoardColumn: View {
     @Environment(AppModel.self) private var app
+    #if os(iOS)
+    @State private var controlsHeight: CGFloat = 0
+    #endif
 
     var body: some View {
+        #if os(macOS)
         VStack(spacing: 12) {
             GeometryReader { geo in
-                let side = max(160, min(geo.size.height - (app.video == nil ? 0 : VideoChrome.bannerHeight + 6), geo.size.width - BoardStage.barWidth - BoardStage.gap))
+                let side = max(160, min(geo.size.height - banner, geo.size.width - BoardStage.barWidth - BoardStage.gap))
                 BoardStage(side: side)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if app.video == nil { NavigationRow() }
+            BoardControls()
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
+        #else
+        // The board as large as the column allows, at the top, with its controls right under it (a tall column,
+        // iPad portrait, leaves the spare room at the bottom instead of stranding the navigation row there).
+        GeometryReader { geo in
+            let side = max(160, min(geo.size.height - controlsHeight - 12 - banner,
+                                    geo.size.width - BoardStage.barWidth - BoardStage.gap))
+            VStack(spacing: 12) {
+                BoardStage(side: side)
+                VStack(spacing: 12) { BoardControls() }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
+        #endif
+    }
+
+    private var banner: CGFloat { app.video == nil ? 0 : VideoChrome.bannerHeight + 6 }
+}
+
+/// Everything under the board: move navigation, the play banner, the video's caption and player bar, the lesson bar
+/// or the example's caption.
+struct BoardControls: View {
+    @Environment(AppModel.self) private var app
+    /// What to show: everything, only the navigation row, or everything but it (a phone on its side puts the
+    /// banners beside the board, above the panel).
+    enum Parts { case all, navigation, extras }
+    var parts: Parts = .all
+
+    var body: some View {
+        if parts != .extras, app.video == nil { NavigationRow() }
+        if parts != .navigation {
             if let session = app.playSession { PlayBanner(session: session) }
             if let v = app.video, !app.hidesEvaluation {
                 VideoCaptionStrip(video: v).frame(maxWidth: 680)
@@ -205,9 +170,6 @@ struct BoardColumn: View {
             }
             else if let p = app.lessonPlayer, !app.hidesEvaluation { LessonPlayerBar(player: p) } else { LessonCaption() }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 16)
     }
 }
 
@@ -261,7 +223,7 @@ struct BoardStage: View {
     }
 }
 
-private struct NavigationRow: View {
+struct NavigationRow: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -360,10 +322,12 @@ struct InspectorResizeHandle: View {
     var body: some View {
         Rectangle().fill(Theme.line).frame(width: 1)
             .overlay {
-                Color.clear.frame(width: 9).contentShape(Rectangle())
+                Color.clear.frame(width: Platform.isMac ? 9 : 22).contentShape(Rectangle())
                     .onHover { inside in
                         hovering = inside
+                        #if os(macOS)
                         if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+                        #endif
                     }
                     .onTapGesture(count: 2) { width = fallback }
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -373,7 +337,12 @@ struct InspectorResizeHandle: View {
                             width = min(max(start - v.translation.width, range.lowerBound), range.upperBound)
                         }
                         .onEnded { _ in dragStart = nil })
-                    .onDisappear { if hovering { NSCursor.pop(); hovering = false } }
+                    .onDisappear {
+                        #if os(macOS)
+                        if hovering { NSCursor.pop() }
+                        #endif
+                        hovering = false
+                    }
             }
             .accessibilityLabel("Resize side panel")
             .help("Drag to resize the side panel; double-click to reset")

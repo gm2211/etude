@@ -1,5 +1,4 @@
 import Foundation
-import AppKit
 import UniformTypeIdentifiers
 import ChessCore
 
@@ -20,7 +19,7 @@ struct PendingImport {
     enum Edit {
         case pgn(String)
         case fen(String)
-        case screenshot(NSImage)
+        case screenshot(PlatformImage)
     }
 
     var status: Status
@@ -44,7 +43,7 @@ struct PendingImport {
 /// What was dropped, in the order the window prefers to read it.
 enum DroppedItem {
     case file(URL)
-    case image(NSImage)
+    case image(PlatformImage)
     case link(URL)
     case text(String)
 }
@@ -63,7 +62,7 @@ enum DropLoader {
         for p in providers {
             guard let id = p.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) else { continue }
             p.loadDataRepresentation(forTypeIdentifier: id) { data, _ in
-                Task { @MainActor in completion(data.flatMap { NSImage(data: $0) }.map(DroppedItem.image)) }
+                Task { @MainActor in completion(data.flatMap { PlatformImage(data: $0) }.map(DroppedItem.image)) }
             }
             return true
         }

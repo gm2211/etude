@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import AppKit
 import ChessCore
 import BoardVision
 
@@ -123,7 +122,7 @@ final class ImportModel {
     // Screenshot
     enum ShotState { case idle, working, failed(String), confirm }
     var shotState: ShotState = .idle
-    var shotImage: NSImage?
+    var shotImage: PlatformImage?
     var draft: ScreenshotDraft?
     private var recognitionTask: Task<Void, Never>?
 
@@ -169,13 +168,13 @@ final class ImportModel {
         recognitionTask = nil
     }
 
-    func recognize(image: NSImage) {
+    func recognize(image: PlatformImage) {
         cancelScreenshot()
         tab = .screenshot
         shotImage = image
         shotState = .working
         draft = nil
-        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+        guard let cg = image.cgImageValue else {
             shotState = .failed("That image could not be read.")
             return
         }
@@ -223,7 +222,7 @@ final class ImportModel {
     }
 
     /// Shows an already-read screenshot in the editor (used by the drop confirmation card).
-    func adopt(image: NSImage, draft: ScreenshotDraft) {
+    func adopt(image: PlatformImage, draft: ScreenshotDraft) {
         cancelScreenshot()
         tab = .screenshot
         shotImage = image

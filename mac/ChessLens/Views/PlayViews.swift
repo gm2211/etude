@@ -9,6 +9,15 @@ struct PlaySetupSheet: View {
     @State private var setup = PlaySetup.saved(side: .white)
 
     var body: some View {
+        #if os(macOS)
+        form
+        #else
+        // A phone on its side has less height than the form: let it scroll.
+        ScrollView { form }.background(Theme.surface)
+        #endif
+    }
+
+    private var form: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Play against Stockfish").font(.display(24)).foregroundStyle(Theme.ink)
@@ -55,7 +64,14 @@ struct PlaySetupSheet: View {
             }
         }
         .padding(22)
+        #if os(macOS)
         .frame(width: 380)
+        #else
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 8)
+        .presentationDetents([.large])
+        #endif
         .background(Theme.surface)
         .onAppear { setup.userSide = app.position.turn }
     }
