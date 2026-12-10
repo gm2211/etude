@@ -27,8 +27,18 @@ xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/Etude.
 The device slice is built without the ARM dot-product extension by default so it runs on every iOS 17 device
 (A12 and later); set `SF_DEVICE_DOTPROD=1` for A13 and newer only.
 
-To run on a device, set a development team for both targets (`Etude`, `EtudeShare`) and register the App Group
+To run on a device under another team, pass `DEVELOPMENT_TEAM=<id>` (the project carries the author's) and register the App Group
 `group.app.chesslens.Etude` for both App IDs; the share extension hands items to the app through that group.
+
+## TestFlight
+
+```sh
+ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=…/AuthKey_….p8 ios/scripts/upload-testflight.sh [build-number]
+```
+
+Archives Release for devices, signs through Xcode-managed distribution profiles with an App Store Connect API key,
+checks that the App Group entitlement survived, validates and uploads. An API key cannot create the App Group or the
+app record; both are made once by hand (the script's header says where).
 
 ## Targets
 

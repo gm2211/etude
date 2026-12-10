@@ -13,6 +13,8 @@ settings:
     ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
     CURRENT_PROJECT_VERSION: "1"
     MARKETING_VERSION: "1.0"
+    # Only device builds use the team; simulator builds ignore it. Another team: xcodebuild DEVELOPMENT_TEAM=<id>.
+    DEVELOPMENT_TEAM: 6KQV68SJ5P
 packages:
   ChessCore:
     path: ../mac/Packages/ChessCore
