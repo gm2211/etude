@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   beginClaudeSignIn,
+  claudeSignInUrl,
+  decodeClaudeSignInAttempt,
+  encodeClaudeSignInAttempt,
   claude,
   claudeNeedsRefresh,
   ClaudeAuthError,
@@ -60,6 +63,8 @@ test('beginClaudeSignIn builds the claude.ai URL with S256 PKCE and a fresh atte
   assert.equal(parsed.searchParams.get('redirect_uri'), CLAUDE_PASTE_REDIRECT_URI);
   assert.equal(parsed.searchParams.get('state'), attempt.state);
   assert.equal(parsed.searchParams.get('code_challenge_method'), 'S256');
+  // Inference only, as Motive's browser sign-in: a token that also had user:profile was refused from pages.
+  assert.equal(parsed.searchParams.get('scope'), 'user:inference');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(attempt.verifier));
   const expected = Buffer.from(digest).toString('base64url');
   assert.equal(parsed.searchParams.get('code_challenge'), expected);
@@ -96,9 +101,9 @@ test('completeClaudeSignIn exchanges the pasted CODE#STATE and returns an encode
 test('completeClaudeSignIn rejects bad pastes, wrong state, expired attempts and upstream failures with fixed text', async () => {
   const { attempt } = await beginClaudeSignIn(0);
   const never = tokenFetch(() => { throw new Error('must not be called'); });
-  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, '', undefined, 1_000), (e: Error) => e instanceof ClaudeAuthError && /did not match/.test(e.message));
-  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, 'code#WRONG', undefined, 1_000), ClaudeAuthError);
-  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, 'a b', undefined, 1_000), ClaudeAuthError);
+  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, '', undefined, 1_000), (e: Error) => e instanceof ClaudeAuthError && /Paste the code/.test(e.message));
+  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, 'code#WRONG', undefined, 1_000), (e: Error) => e instanceof ClaudeAuthError && /different sign-in/.test(e.message));
+  await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, '123456', undefined, 1_000), (e: Error) => e instanceof ClaudeAuthError && /login code from Claude's email/.test(e.message));
   await assert.rejects(() => completeClaudeSignIn(never.fetch, attempt, 'code', undefined, 20 * 60_000 + 1), (e: Error) => /expired/.test(e.message));
   assert.equal(never.calls.length, 0);
 
@@ -332,4 +337,15 @@ test('a paused host refuses encoded subscription credentials', async () => {
   const v = vault(null);
   const provider = claude({ subscriptionsPaused: true, subscription: { tokenFetch: fetch, readCredential: v.read, saveCredential: v.save } });
   await assert.rejects(() => provider.listModels(credential()), /paused/);
+});
+
+test('a kept attempt survives a reload, reopens the same URL and does not expire', async () => {
+  const { url, attempt } = await beginClaudeSignIn(0, { keepUntilCancelled: true });
+  const restored = decodeClaudeSignInAttempt(encodeClaudeSignInAttempt(attempt));
+  assert.deepEqual(restored, attempt);
+  assert.equal(await claudeSignInUrl(restored!), url);
+  assert.equal(decodeClaudeSignInAttempt('claude-sign-in-attempt:bm9wZQ'), undefined);
+  assert.equal(decodeClaudeSignInAttempt('something-else'), undefined);
+  const { fetch } = tokenFetch(() => json(200, { access_token: 'a', refresh_token: 'r', expires_in: 60 }));
+  assert.ok(await completeClaudeSignIn(fetch, restored!, `code#${attempt.state}`, undefined, 7 * 24 * 3600_000));
 });

@@ -1,4 +1,5 @@
-import type { CloudEndpoint } from './endpoints.js';
+import { friendlyModelName } from '@byos/core';
+import { endpointFetch, type CloudEndpoint } from './endpoints.js';
 import { PROVIDER_BASE_URLS } from './endpoints.js';
 import { ProviderRequestError, safeProviderErrorText } from './chat.js';
 
@@ -157,7 +158,7 @@ function newestFirst<T extends { id: string; created?: unknown }>(models: T[]): 
  * tuned against OpenRouter's own model-name conventions (e.g. "sonar-pro").
  */
 export async function listModelsForEndpoint(endpoint: CloudEndpoint, signal?: AbortSignal): Promise<OpenRouterModel[]> {
-  const response = await fetch(`${endpoint.baseUrl}/models`, { signal, redirect: 'error', headers: { Authorization: `Bearer ${endpoint.apiKey}`, ...endpoint.headers } });
+  const response = await endpointFetch(endpoint)(`${endpoint.baseUrl}/models`, { signal, redirect: 'error', headers: { Authorization: `Bearer ${endpoint.apiKey}`, ...endpoint.headers } });
   const payload = await response.json().catch(() => ({})) as {
     data?: Array<{ id?: string; name?: string; created?: unknown }>;
     error?: { message?: string };
@@ -170,5 +171,5 @@ export async function listModelsForEndpoint(endpoint: CloudEndpoint, signal?: Ab
       seen.add(model.id);
       return true;
     }))
-    .map(model => ({ id: model.id, name: model.name || model.id, analysisFit: 'standard' as const, reasoning: false }));
+    .map(model => ({ id: model.id, name: model.name && model.name !== model.id ? model.name : friendlyModelName(model.id), analysisFit: 'standard' as const, reasoning: false }));
 }

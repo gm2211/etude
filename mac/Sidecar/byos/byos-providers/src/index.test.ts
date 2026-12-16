@@ -55,7 +55,19 @@ test('chat surfaces a provider refusal with its status and redacts an echoed cre
   fakeFetch(() => new Response(JSON.stringify({ code: 'x', error: 'Incorrect API key: bad-secret' }), { status: 401 }));
   await assert.rejects(async () => {
     for await (const _ of streamChatCompletions(endpointFor('xai', 'bad-secret'), { model: 'm', messages: [] })) { /* drain */ }
-  }, (error: Error & { status?: number }) => error.message === 'Incorrect API key: [redacted]' && error.status === 401);
+  }, (error: Error & { status?: number }) => error.message === 'Grok rejected the API key. Check it in Settings.' && error.status === 401);
+  fakeFetch(() => new Response(JSON.stringify({ code: 'x', error: 'Model not allowed for bad-secret' }), { status: 400 }));
+  await assert.rejects(async () => {
+    for await (const _ of streamChatCompletions(endpointFor('xai', 'bad-secret'), { model: 'm', messages: [] })) { /* drain */ }
+  }, (error: Error & { status?: number }) => error.message.startsWith('Grok couldn') && error.message.includes('[redacted]') && !error.message.includes('bad-secret') && error.status === 400);
+});
+
+test('Claude names the stop reason when the answer comes back empty', async () => {
+  const { claude } = await import('../dist/index.js');
+  fakeFetch(() => sse(['data: {"type":"message_delta","delta":{"stop_reason":"refusal"}}']));
+  await assert.rejects(async () => {
+    for await (const _ of claude().stream('sk-ant-api03-x', { model: 'm', messages: [{ role: 'user', content: 'hi' }] })) { /* drain */ }
+  }, (error: Error) => error.message === 'Claude declined to answer this. Try rephrasing the question.');
 });
 
 test('chat cancels provider stream when consumer stops early', async () => {
@@ -74,7 +86,7 @@ test('model lists come from the provider', async () => {
   const calls = fakeFetch(({ url }) => url.endsWith('/models') && url.includes('x.ai')
     ? new Response(JSON.stringify({ data: [{ id: 'grok-b' }, { id: 'grok-a', name: 'Grok A' }] }))
     : new Response(JSON.stringify({ data: [{ id: 'good', name: 'GPT-5.6', supported_parameters: ['tools'] }, { id: 'no-tools' }] })));
-  assert.deepEqual(await grok().listModels('k'), [{ id: 'grok-b', name: 'grok-b' }, { id: 'grok-a', name: 'Grok A' }]);
+  assert.deepEqual(await grok().listModels('k'), [{ id: 'grok-b', name: 'Grok B' }, { id: 'grok-a', name: 'Grok A' }]);
   assert.deepEqual(await openrouter().listModels('k'), [{ id: 'good', name: 'GPT-5.6', recommended: true }]);
   assert.ok(calls.every(call => call.init?.redirect === 'error'));
 });
@@ -249,4 +261,315 @@ test('classifyProviderError sorts failures and never returns provider text', () 
   assert.equal(kind('boom'), 'unavailable');
   assert.equal(kind(undefined), 'unavailable');
   for (const e of [new ProviderRequestError(secret, 401), new ProviderRequestError(secret, 429), new Error(secret)]) assert.ok(!classifyProviderError(e).message.includes(secret));
+});
+
+test('web search: adapters say whether they search; Groq and Hugging Face do not', async () => {
+  const { claude, huggingface } = await import('../dist/index.js');
+  assert.equal(claude().webSearch, true);
+  assert.equal(openrouter().webSearch, true);
+  assert.equal(grok().webSearch, true);
+  assert.equal(groq().webSearch, undefined);
+  assert.equal(huggingface().webSearch, undefined);
+});
+
+test('Claude web search sends Anthropic\'s search tool and yields each result and citation once', async () => {
+  const { claude, CLAUDE_WEB_SEARCH_TOOL } = await import('../dist/index.js');
+  const calls = fakeFetch(() => sse([
+    'data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"t1","name":"web_search","input":{}}}',
+    'data: {"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","tool_use_id":"t1","content":[{"type":"web_search_result","url":"https://track.example/day","title":"Track day"},{"type":"web_search_result","url":"javascript:bad","title":"bad"},{"type":"web_search_result","url":"https://club.example/","title":""}]}}',
+    'data: {"type":"content_block_delta","index":2,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"https://track.example/day","title":"Track day","cited_text":"x"}}}',
+    'data: {"type":"content_block_delta","index":2,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"https://new.example/","title":"New"}}}',
+    'data: {"type":"content_block_delta","index":2,"delta":{"type":"text_delta","text":"Found"}}',
+  ]));
+  const events = [];
+  for await (const event of claude().stream('sk-ant-api03-x', { model: 'm', messages: [{ role: 'user', content: 'find' }], webSearch: true })) events.push(event);
+  assert.deepEqual(events, [
+    { type: 'source', source: { url: 'https://track.example/day', title: 'Track day' } },
+    { type: 'source', source: { url: 'https://club.example/', title: 'https://club.example/' } },
+    { type: 'source', source: { url: 'https://new.example/', title: 'New' } },
+    { type: 'text', text: 'Found' },
+    { type: 'done' },
+  ]);
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)).tools, [{ type: CLAUDE_WEB_SEARCH_TOOL, name: 'web_search', max_uses: 5 }]);
+  fakeFetch(() => sse(['data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}']));
+  for await (const _ of claude().stream('sk-ant-api03-x', { model: 'm', messages: [{ role: 'user', content: 'hi' }] })) { /* drain */ }
+});
+
+test('Claude without webSearch sends no tools', async () => {
+  const { claude } = await import('../dist/index.js');
+  const calls = fakeFetch(() => sse(['data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}']));
+  for await (const _ of claude().stream('sk-ant-api03-x', { model: 'm', messages: [{ role: 'user', content: 'hi' }] })) { /* drain */ }
+  assert.equal(JSON.parse(String(calls[0].init?.body)).tools, undefined);
+});
+
+test('OpenRouter web search uses the web plugin and yields url_citation annotations; Groq ignores the flag', async () => {
+  const calls = fakeFetch(() => sse([
+    'data: {"choices":[{"delta":{"content":"See","annotations":[{"type":"url_citation","url_citation":{"url":"https://track.example/day","title":"Track day"}}]}}]}',
+    'data: {"choices":[{"delta":{"annotations":[{"type":"url_citation","url_citation":{"url":"https://track.example/day","title":"again"}}]}}]}',
+    'data: [DONE]',
+  ]));
+  const events = [];
+  for await (const event of openrouter().stream('k', { model: 'm', messages: [{ role: 'user', content: 'find' }], webSearch: true })) events.push(event);
+  assert.deepEqual(events, [
+    { type: 'text', text: 'See' },
+    { type: 'source', source: { url: 'https://track.example/day', title: 'Track day' } },
+    { type: 'done' },
+  ]);
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)).plugins, [{ id: 'web' }]);
+  for await (const _ of groq().stream('k', { model: 'm', messages: [{ role: 'user', content: 'find' }], webSearch: true })) { /* drain */ }
+  assert.equal(JSON.parse(String(calls[1].init?.body)).plugins, undefined);
+});
+
+test('Grok web search goes through /responses with the web_search tool; plain chat stays on chat/completions', async () => {
+  const calls = fakeFetch(call => call.url.endsWith('/responses')
+    ? new Response(JSON.stringify({ output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: 'Answer', annotations: [{ type: 'url_citation', url: 'https://track.example/day', title: '1' }] }] }], usage: { input_tokens: 5, output_tokens: 2 } }))
+    : sse(['data: [DONE]']));
+  const events = [];
+  for await (const event of grok().stream('xai-key', { model: 'grok-4', messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'find' }], webSearch: true })) events.push(event);
+  assert.deepEqual(events, [
+    { type: 'source', source: { url: 'https://track.example/day', title: 'track.example' } },
+    { type: 'text', text: 'Answer' },
+    { type: 'usage', inputTokens: 5, outputTokens: 2 },
+    { type: 'done' },
+  ]);
+  assert.equal(calls[0].url, 'https://api.x.ai/v1/responses');
+  const body = JSON.parse(String(calls[0].init?.body));
+  assert.deepEqual(body.tools, [{ type: 'web_search' }]);
+  assert.equal(body.instructions, 'sys');
+  assert.deepEqual(body.input, [{ role: 'user', content: 'find' }]);
+  for await (const _ of grok().stream('xai-key', { model: 'grok-4', messages: [{ role: 'user', content: 'hi' }] })) { /* drain */ }
+  assert.equal(calls[1].url, 'https://api.x.ai/v1/chat/completions');
+});
+
+test('Grok web search reports a refusal with its status and redacts the key', async () => {
+  fakeFetch(() => new Response(JSON.stringify({ error: 'bad key xai-secret' }), { status: 401 }));
+  await assert.rejects(async () => {
+    for await (const _ of grok().stream('xai-secret', { model: 'm', messages: [{ role: 'user', content: 'x' }], webSearch: true })) { /* drain */ }
+  }, (error: Error & { status?: number }) => error.message === 'Grok rejected the API key. Check it in Settings.' && error.status === 401);
+  fakeFetch(() => new Response(JSON.stringify({ error: 'bad request xai-secret' }), { status: 400 }));
+  await assert.rejects(async () => {
+    for await (const _ of grok().stream('xai-secret', { model: 'm', messages: [{ role: 'user', content: 'x' }], webSearch: true })) { /* drain */ }
+  }, (error: Error & { status?: number }) => error.message.includes('bad request [redacted]') && error.status === 400);
+});
+
+function sseResponse(lines: string[]): Response {
+  return new Response(new Blob([lines.map(line => `${line}\n\n`).join('')]).stream(), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+}
+
+test('Grok web search streams each search step live and takes the answer from response.completed', async () => {
+  const completed = { id: 'resp_1', status: 'completed', output: [{ type: 'web_search_call', id: 'ws1' }, { type: 'message', content: [{ type: 'output_text', text: 'Answer', annotations: [{ url: 'https://track.example/day', title: '1' }] }] }], usage: { input_tokens: 5, output_tokens: 2 } };
+  const calls = fakeFetch(() => sseResponse([
+    'data: {"type":"response.created","response":{"id":"resp_1","status":"in_progress"}}',
+    'data: {"type":"response.output_item.added","item":{"type":"web_search_call","id":"ws1","status":"in_progress"}}',
+    'data: {"type":"response.output_item.added","item":{"type":"web_search_call","id":"ws1","action":{"type":"search","query":"VIR track day 2027"}}}',
+    'data: {"type":"response.output_item.added","item":{"type":"web_search_call","id":"ws2","action":{"type":"open_page","url":"https://vir.example/events"}}}',
+    'data: {"type":"response.web_search_call.searching","item_id":"ws1"}',
+    'data: not json',
+    `data: ${JSON.stringify({ type: 'response.completed', response: completed })}`,
+  ]));
+  const events = [];
+  for await (const event of grok().stream('xai-key', { model: 'grok-4', messages: [{ role: 'user', content: 'find' }], webSearch: true })) events.push(event);
+  assert.deepEqual(events, [
+    { type: 'search' },
+    { type: 'search', query: 'VIR track day 2027' },
+    { type: 'search', url: 'https://vir.example/events' },
+    { type: 'source', source: { url: 'https://track.example/day', title: 'track.example' } },
+    { type: 'text', text: 'Answer' },
+    { type: 'usage', inputTokens: 5, outputTokens: 2 },
+    { type: 'done' },
+  ]);
+  assert.equal(JSON.parse(String(calls[0].init?.body)).stream, true);
+});
+
+test('Grok web search reads the stored response back when the stream drops mid-run', async () => {
+  let gets = 0;
+  const calls = fakeFetch(call => {
+    if (call.init?.method === 'POST') {
+      const body = new ReadableStream({
+        pulls: 0,
+        pull(controller) {
+          if (this.pulls++ === 0) controller.enqueue(new TextEncoder().encode('data: {"type":"response.created","response":{"id":"resp_9"}}\n\n'));
+          else controller.error(new TypeError('Load failed'));
+        },
+      });
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    gets++;
+    return new Response(JSON.stringify(gets === 1 ? { status: 'in_progress' } : { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Late answer' }] }] }));
+  });
+  const { streamXaiWebSearch, endpointFor: ep } = await import('../dist/index.js');
+  const events = [];
+  const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((fn: () => void) => realTimeout(fn, 0)) as typeof setTimeout;
+  try {
+    for await (const event of streamXaiWebSearch(ep('xai', 'xai-key'), { model: 'm', messages: [{ role: 'user', content: 'x' }], webSearch: true })) events.push(event);
+  } finally { globalThis.setTimeout = realTimeout; }
+  assert.deepEqual(events, [{ type: 'text', text: 'Late answer' }, { type: 'done' }]);
+  assert.equal(calls[1].url, 'https://api.x.ai/v1/responses/resp_9');
+  assert.equal(gets, 2);
+});
+
+test('Grok web search without a response id reports the dropped stream', async () => {
+  fakeFetch(() => sseResponse(['data: {"type":"response.output_item.added","item":{"type":"web_search_call","id":"a"}}']));
+  await assert.rejects(async () => {
+    for await (const _ of grok().stream('xai-key', { model: 'm', messages: [{ role: 'user', content: 'x' }], webSearch: true })) { /* drain */ }
+  }, /without an answer/);
+});
+
+test('Claude reports each web search query once its input has streamed', async () => {
+  const { claude } = await import('../dist/index.js');
+  fakeFetch(() => sse([
+    'data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"t1","name":"web_search","input":{}}}',
+    'data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\\"query\\": \\"VIR "}}',
+    'data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"2027\\"}"}}',
+    'data: {"type":"content_block_stop","index":0}',
+    'data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ok"}}',
+    'data: {"type":"content_block_stop","index":1}',
+  ]));
+  const events = [];
+  for await (const event of claude().stream('sk-ant-api03-x', { model: 'm', messages: [{ role: 'user', content: 'find' }], webSearch: true })) events.push(event);
+  assert.deepEqual(events, [{ type: 'search', query: 'VIR 2027' }, { type: 'text', text: 'ok' }, { type: 'done' }]);
+});
+
+test('Claude: Anthropic\'s intermittent browser-access refusal is retried, not treated as an expired sign-in', async () => {
+  const { claude, fetchClaudeRetryingBrowserAccess, isClaudeBrowserAccessDenied, ClaudeBrowserAccessDeniedError } = await import('../dist/index.js');
+  const denied = () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'CORS requests are not allowed for this Organization because of its settings. If you believe this in error, contact support at https://support.anthropic.com/.' } }), { status: 401 });
+  assert.equal(isClaudeBrowserAccessDenied(401, { error: { message: 'CORS requests are not allowed for this Organization because x' } }), true);
+  assert.equal(isClaudeBrowserAccessDenied(401, { error: { message: 'OAuth access token is invalid.' } }), false);
+  assert.equal(isClaudeBrowserAccessDenied(403, { error: { message: 'CORS requests are not allowed for this Organization' } }), false);
+
+  // Allowed on the third try: the model list comes back.
+  let n = 0;
+  const rows = () => new Response(JSON.stringify({ data: [{ id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' }] }));
+  const ok = await fetchClaudeRetryingBrowserAccess(async () => (++n < 3 ? denied() : rows()), undefined, [0, 0, 0]);
+  assert.equal(ok.status, 200);
+  assert.equal(n, 3);
+
+  // Refused every time: a ClaudeBrowserAccessDeniedError after the last wait, one try per delay plus one.
+  n = 0;
+  await assert.rejects(() => fetchClaudeRetryingBrowserAccess(async () => { n++; return denied(); }, undefined, [0, 0]),
+    (error: Error) => error instanceof ClaudeBrowserAccessDeniedError && (error as { status?: number }).status === 401);
+  assert.equal(n, 3);
+
+  // Another 401 is returned untouched for the caller's own handling.
+  const other = await fetchClaudeRetryingBrowserAccess(async () => new Response(JSON.stringify({ error: { message: 'OAuth access token is invalid.' } }), { status: 401 }), undefined, [0]);
+  assert.equal(other.status, 401);
+
+  // Through the provider: a refusal then a success lists models (real 400 ms wait).
+  let calls = 0;
+  fakeFetch(() => (++calls === 1 ? denied() : rows()));
+  assert.deepEqual((await claude().listModels('sk-ant-oat01-x')).map(m => m.id), ['claude-opus-5-5']);
+  assert.equal(calls, 2);
+});
+
+test('Claude plan sign-in: a browser-access refusal never forces a token renewal', async () => {
+  const { claude, encodeClaudeCredential, ClaudeBrowserAccessDeniedError, CLAUDE_BROWSER_ACCESS_RETRY_DELAYS_MS } = await import('../dist/index.js');
+  assert.deepEqual([...CLAUDE_BROWSER_ACCESS_RETRY_DELAYS_MS], [400, 1200, 3000, 6000]);
+  const token = encodeClaudeCredential({ accessToken: 'sk-ant-oat01-live', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 });
+  let renewals = 0;
+  const provider = claude({ subscription: {
+    tokenFetch: async () => { renewals++; return new Response('{}', { status: 500 }); },
+    readCredential: () => token,
+    saveCredential: () => undefined,
+  } });
+  const err = new ClaudeBrowserAccessDeniedError();
+  assert.equal(err.name, 'ClaudeBrowserAccessDeniedError');
+  assert.equal(err.status, 401);
+  // Refused on every try (the real waits, about 10.6 s): the error says so and nothing renews.
+  fakeFetch(() => new Response(JSON.stringify({ error: { message: 'CORS requests are not allowed for this Organization because of its settings.' } }), { status: 401 }));
+  await assert.rejects(() => provider.listModels(token), (error: Error) => error instanceof ClaudeBrowserAccessDeniedError);
+  assert.equal(renewals, 0);
+  // A plain 401 (bad token) still renews once.
+  fakeFetch(() => new Response(JSON.stringify({ error: { message: 'OAuth access token is invalid.' } }), { status: 401 }));
+  await assert.rejects(() => provider.listModels(token));
+  assert.equal(renewals, 1);
+});
+
+test('Claude plan calls go through the host tunnel when given one; API keys stay on fetch', async () => {
+  const { claude, encodeClaudeCredential } = await import('../dist/index.js');
+  const token = encodeClaudeCredential({ accessToken: 'sk-ant-oat01-plan', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 });
+  const tunnelled: Array<{ url: string; init: RequestInit }> = [];
+  const provider = claude({ subscription: {
+    tokenFetch: async () => new Response('{}', { status: 500 }),
+    readCredential: () => token,
+    saveCredential: () => undefined,
+    apiFetch: async (url, init) => {
+      tunnelled.push({ url, init });
+      return url.includes('/models')
+        ? new Response(JSON.stringify({ data: [{ id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' }] }))
+        : sse(['data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}']);
+    },
+  } });
+  const direct = fakeFetch(() => new Response(JSON.stringify({ data: [] })));
+  assert.deepEqual((await provider.listModels(token)).map(m => m.id), ['claude-opus-5-5']);
+  const events = [];
+  for await (const event of provider.stream(token, { model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }] })) events.push(event);
+  assert.deepEqual(events.filter(e => e.type === 'text').map(e => (e as { text: string }).text), ['ok']);
+  assert.equal(direct.length, 0);
+  assert.equal(tunnelled.length, 2);
+  for (const call of tunnelled) {
+    const h = call.init.headers as Record<string, string>;
+    assert.equal(h.Authorization, 'Bearer sk-ant-oat01-plan');
+    assert.equal(h['anthropic-dangerous-direct-browser-access'], undefined);
+    assert.equal(call.init.redirect, 'error');
+  }
+  assert.equal(tunnelled[1].url, 'https://api.anthropic.com/v1/messages');
+  // An API key is not a plan sign-in: straight to Anthropic by fetch, with the browser opt-in header.
+  await provider.listModels('sk-ant-api03-key');
+  assert.equal(direct.length, 1);
+  assert.equal((direct[0].init?.headers as Record<string, string>)['anthropic-dangerous-direct-browser-access'], 'true');
+  assert.equal(tunnelled.length, 2);
+});
+
+test('Grok plan calls go to the Grok CLI endpoint through the host tunnel; API keys stay on api.x.ai', async () => {
+  const { encodeGrokCredential } = await import('../dist/index.js');
+  const token = encodeGrokCredential({ accessToken: 'xai-plan-access', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 });
+  const tunnelled: Array<{ url: string; init: RequestInit }> = [];
+  const provider = grok({ subscription: {
+    tokenFetch: async () => new Response('{}', { status: 500 }),
+    readCredential: () => token,
+    saveCredential: () => undefined,
+    apiFetch: async (url, init) => {
+      tunnelled.push({ url, init });
+      return url.endsWith('/models')
+        ? new Response(JSON.stringify({ data: [{ id: 'grok-4.7' }] }))
+        : new Response(new Blob([[
+          'data: {"type":"response.created","response":{"id":"resp_1"}}',
+          'data: {"type":"response.output_text.delta","delta":"Hel"}',
+          'data: {"type":"response.output_text.delta","delta":"lo"}',
+          'data: {"type":"response.completed","response":{"id":"resp_1","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Hello"}]}]}}',
+        ].map(line => `${line}\n\n`).join('')]).stream(), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    },
+  } });
+  const direct = fakeFetch(() => new Response(JSON.stringify({ data: [{ id: 'grok-4' }] })));
+  assert.deepEqual((await provider.listModels(token)).map(m => m.id), ['grok-4.7']);
+  const events = [];
+  for await (const event of provider.stream(token, { model: 'grok-4.7', messages: [{ role: 'system', content: 'Be brief.' }, { role: 'user', content: 'hi' }] })) events.push(event);
+  // Deltas stream as they come, and the completed object doesn't repeat them.
+  assert.deepEqual(events.filter(e => e.type === 'text').map(e => (e as { text: string }).text), ['Hel', 'lo']);
+  assert.equal(direct.length, 0);
+  assert.deepEqual(tunnelled.map(c => c.url), ['https://cli-chat-proxy.grok.com/v1/models', 'https://cli-chat-proxy.grok.com/v1/responses']);
+  for (const call of tunnelled) {
+    assert.equal((call.init.headers as Record<string, string>).Authorization, 'Bearer xai-plan-access');
+    assert.equal(call.init.redirect, 'error');
+  }
+  const body = JSON.parse(String(tunnelled[1].init.body));
+  assert.equal(body.instructions, 'Be brief.');
+  assert.deepEqual(body.input, [{ role: 'user', content: 'hi' }]);
+  assert.equal(body.tools, undefined);
+  assert.equal(body.stream, true);
+  // An API key is not a plan sign-in: straight to api.x.ai by fetch.
+  await provider.listModels('xai-api-key');
+  assert.equal(direct.length, 1);
+  assert.equal(direct[0].url, 'https://api.x.ai/v1/models');
+  assert.equal(tunnelled.length, 2);
+});
+
+test('a Grok plan sign-in without a host tunnel keeps using api.x.ai', async () => {
+  const { encodeGrokCredential } = await import('../dist/index.js');
+  const token = encodeGrokCredential({ accessToken: 'xai-plan-access', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 });
+  const provider = grok({ subscription: { tokenFetch: async () => new Response('{}', { status: 500 }), readCredential: () => token, saveCredential: () => undefined } });
+  const direct = fakeFetch(() => new Response(JSON.stringify({ data: [{ id: 'grok-4' }] })));
+  await provider.listModels(token);
+  assert.equal(direct[0].url, 'https://api.x.ai/v1/models');
 });

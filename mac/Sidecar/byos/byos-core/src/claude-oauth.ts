@@ -17,6 +17,13 @@ export const CLAUDE_OAUTH_CLIENT_ID = '9d1c250a-e61b-44d9-88ed-5944d1962f5e';
 export const CLAUDE_AUTHORIZE_URL = 'https://claude.com/cai/oauth/authorize';
 export const CLAUDE_TOKEN_URL = 'https://platform.claude.com/v1/oauth/token';
 export const CLAUDE_OAUTH_SCOPE = 'user:profile user:inference';
+/**
+ * The scope a browser sign-in asks for: inference only, as Motive's working browser sign-in does.
+ * Calls from a web page with a token that also carries `user:profile` were refused by Anthropic with
+ * "CORS requests are not allowed for this Organization" (tracked, 2026-11-20, on every retry), while
+ * Motive's `user:inference` token worked on the same account. Native clients keep CLAUDE_OAUTH_SCOPE.
+ */
+export const CLAUDE_BROWSER_OAUTH_SCOPE = 'user:inference';
 /** platform.claude.com page that displays a `CODE#STATE` string for the user to copy back. Live acceptance is unverified. */
 export const CLAUDE_PASTE_REDIRECT_URI = 'https://platform.claude.com/oauth/code/callback';
 /** Beta flags a subscription Bearer token needs. */
@@ -24,7 +31,7 @@ export const CLAUDE_OAUTH_BETA = 'oauth-2025-04-20,claude-code-20250219';
 /** Subscription tokens are only honored for requests that open with this system block. */
 export const CLAUDE_CODE_SYSTEM_PREFIX = "You are Claude Code, Anthropic's official CLI for Claude.";
 
-export type ClaudeAuthorizeParams = { challenge: string; state: string; redirectUri: string };
+export type ClaudeAuthorizeParams = { challenge: string; state: string; redirectUri: string; scope?: string };
 
 export function claudeAuthorizeUrl(params: ClaudeAuthorizeParams): string {
   const url = new URL(CLAUDE_AUTHORIZE_URL);
@@ -33,7 +40,7 @@ export function claudeAuthorizeUrl(params: ClaudeAuthorizeParams): string {
     client_id: CLAUDE_OAUTH_CLIENT_ID,
     response_type: 'code',
     redirect_uri: params.redirectUri,
-    scope: CLAUDE_OAUTH_SCOPE,
+    scope: params.scope ?? CLAUDE_OAUTH_SCOPE,
     code_challenge: params.challenge,
     code_challenge_method: 'S256',
     state: params.state,
@@ -42,12 +49,56 @@ export function claudeAuthorizeUrl(params: ClaudeAuthorizeParams): string {
   return url.href;
 }
 
-/** Accepts `CODE#STATE` (as the console page shows it) or a bare code. Undefined when unusable. */
+export type ClaudePastedCode =
+  | { code: string }
+  /** `missing`: nothing usable. `state-mismatch`: a code from another attempt, whose verifier is gone.
+   * `email-login-code`: the short number Claude emails for logging in, which belongs in the browser. */
+  | { error: 'missing' | 'state-mismatch' | 'email-login-code' };
+
+/**
+ * Reads the authorization code out of what the person pasted: `CODE#STATE` (as the code page shows
+ * it), a bare code, or the whole callback URL (`...?code=CODE&state=STATE`). Spaces and line breaks
+ * picked up while copying are dropped. Says why when the paste is unusable.
+ */
+export function readClaudePastedCode(pasted: string, expectedState: string): ClaudePastedCode {
+  if (typeof pasted !== 'string') return { error: 'missing' };
+  const text = pasted.replace(/\s+/g, '');
+  let code: string | undefined;
+  let state: string | undefined;
+  if (/^https?:\/\//i.test(text)) {
+    try {
+      const url = new URL(text);
+      code = url.searchParams.get('code') ?? undefined;
+      state = url.searchParams.get('state') ?? (url.hash.length > 1 ? url.hash.slice(1) : undefined);
+    } catch { return { error: 'missing' }; }
+  } else {
+    const hash = text.indexOf('#');
+    code = hash < 0 ? text : text.slice(0, hash);
+    state = hash < 0 ? undefined : text.slice(hash + 1);
+  }
+  if (!code || code.length > 4096) return { error: 'missing' };
+  if (state === undefined && /^\d{1,10}$/.test(code)) return { error: 'email-login-code' };
+  if (state && state !== expectedState) return { error: 'state-mismatch' };
+  return { code };
+}
+
+/** The code in `pasted`, or undefined when `readClaudePastedCode` finds it unusable. */
 export function parseClaudePastedCode(pasted: string, expectedState: string): string | undefined {
-  if (typeof pasted !== 'string') return undefined;
-  const [code, state = expectedState] = pasted.trim().split('#');
-  if (!code || code.length > 4096 || /\s/.test(code) || state !== expectedState) return undefined;
-  return code;
+  const read = readClaudePastedCode(pasted, expectedState);
+  return 'code' in read ? read.code : undefined;
+}
+
+/** The PKCE S256 challenge for `verifier` (base64url SHA-256, no padding). Uses Web Crypto. */
+export async function claudeCodeChallenge(verifier: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  let binary = '';
+  for (const byte of digest) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 400 and 401 mean the refresh grant is dead; anything else (403, 429, 5xx, network) may pass. */
+export function classifyClaudeRefreshFailure(status: number): 'reconnect' | 'transient' {
+  return status === 400 || status === 401 ? 'reconnect' : 'transient';
 }
 
 export type ClaudeTokenRequest =

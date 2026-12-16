@@ -139,8 +139,12 @@ test('Claude OAuth helpers: authorize URL, pasted code, token bodies and the str
   assert.equal(core.parseClaudePastedCode(' abc#STATE ', 'STATE'), 'abc');
   assert.equal(core.parseClaudePastedCode('abc', 'STATE'), 'abc');
   assert.equal(core.parseClaudePastedCode('abc#OTHER', 'STATE'), undefined);
-  assert.equal(core.parseClaudePastedCode('a b#STATE', 'STATE'), undefined);
+  assert.equal(core.parseClaudePastedCode('a b#STATE', 'STATE'), 'ab', 'stray spaces from copying are dropped');
   assert.equal(core.parseClaudePastedCode('', 'STATE'), undefined);
+  assert.equal(core.parseClaudePastedCode('ab\nc#STA\r\nTE', 'STATE'), 'abc');
+  assert.equal(core.parseClaudePastedCode('https://platform.claude.com/oauth/code/callback?code=abc&state=STATE', 'STATE'), 'abc');
+  assert.equal(core.parseClaudePastedCode('https://platform.claude.com/oauth/code/callback?code=abc&state=OTHER', 'STATE'), undefined);
+  assert.equal(core.parseClaudePastedCode('https://platform.claude.com/oauth/code/callback?state=STATE', 'STATE'), undefined);
   assert.equal(core.parseClaudePastedCode('x'.repeat(4097), 'STATE'), undefined);
 
   const verifier = 'v'.repeat(43), state = 's'.repeat(43);
@@ -262,4 +266,39 @@ test('xAI poll errors and refresh failures classify per the conformance vectors'
   for (const vector of xaiVectors.refreshFailures) {
     assert.equal(core.classifyXaiRefreshFailure(vector.status), vector.expected, String(vector.status));
   }
+});
+
+const modeVectors = JSON.parse(readFileSync(new URL('../conformance/credential-mode.json', import.meta.url), 'utf8'));
+const methodOf = (kind: string) => (kind === 'api-key' ? { kind, hint: 'k' } : kind === 'paste-token' ? { kind, hint: 't' } : { kind, handshakeViaSite: false });
+
+test('credential modes, defaults and parsing match the conformance vectors', () => {
+  assert.deepEqual(core.CREDENTIAL_MODES, modeVectors.modes);
+  assert.equal(core.DEFAULT_CREDENTIAL_MODE, modeVectors.default);
+  for (const { input, expect } of modeVectors.parse) assert.equal(core.parseCredentialMode(input), expect, String(input));
+  assert.equal(core.parseCredentialMode('bogus', 'subscription'), 'subscription');
+  for (const [kind, expected] of Object.entries(modeVectors.methodKinds)) assert.equal(core.credentialKind({ kind } as never), expected, kind);
+  for (const mode of modeVectors.modes) {
+    for (const kind of ['subscription', 'api-key']) {
+      assert.equal(core.allowsCredentialKind(mode, kind as never), modeVectors.allows[mode].includes(kind), `${mode}/${kind}`);
+    }
+  }
+});
+
+test('providers filter per credential mode as the conformance vectors say', () => {
+  const providers = modeVectors.providers.map((p: { id: string; signIn: string[] }) => ({ id: p.id, signIn: p.signIn.map(methodOf) }));
+  const before = JSON.stringify(providers);
+  for (const mode of modeVectors.modes) {
+    const got = core.providersForCredentialMode(providers, mode).map((p: { id: string; signIn: { kind: string }[] }) => ({ id: p.id, signIn: p.signIn.map(m => m.kind) }));
+    assert.deepEqual(got, modeVectors.expect[mode], mode);
+  }
+  assert.equal(JSON.stringify(providers), before, 'inputs are not changed');
+  assert.equal(core.providersForCredentialMode(providers, 'subscription-and-api-key')[0], providers[0], 'unfiltered providers are returned as-is');
+});
+
+test('assertCredentialAllowed refuses a key in subscription mode with fixed text', () => {
+  assert.doesNotThrow(() => core.assertCredentialAllowed('subscription-and-api-key', 'api-key'));
+  assert.doesNotThrow(() => core.assertCredentialAllowed('subscription', 'subscription'));
+  assert.throws(() => core.assertCredentialAllowed('subscription', 'api-key'), (error: unknown) =>
+    error instanceof core.CredentialModeError && error.kind === 'api-key' && error.message === 'API keys are turned off in this app.');
+  assert.throws(() => core.assertCredentialAllowed('api-key', 'subscription'), /Subscription sign-in is turned off/);
 });

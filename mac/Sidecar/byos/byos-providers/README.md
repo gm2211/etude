@@ -3,10 +3,28 @@
 Provider adapters for the bring-your-own-subscription kit. Design:
 https://claude.ai/artifact/1sXmN1AvVjp7jVRefdCShW
 
-- `openrouter()`, `grok()`, `groq()`, `huggingface({ clientId? })`: `ByosProvider` objects (sign-in
+- `openrouter()`, `grok()`, `groq()`, `gemini()`, `huggingface({ clientId? })`: `ByosProvider` objects (sign-in
   methods, live model list, streaming chat). Pass `{ appTitle }` so OpenRouter attributes usage to
   your site. `huggingface()` offers PKCE "Sign in with Hugging Face" only when `clientId` is given
   (see `createHuggingFaceSignIn` in huggingface-sign-in.ts), otherwise just the pasted-token path.
+- `gemini()`: Gemini with an API key from Google AI Studio (aistudio.google.com/apikey), pay-as-you-go or Google's
+  free tier. Sign-in is `api-key` only; a Google AI Pro/Ultra plan sign-in is deliberately not offered as a chat
+  credential, because Google's terms keep it inside its own CLI (`@byos/gemini-local` runs that CLI for images only,
+  Mac/Node only; see its README). The key goes in the `x-goog-api-key` header to
+  `generativelanguage.googleapis.com/v1beta`, never into a URL, and the page calls Google directly. `listModels`
+  follows `nextPageToken` for up to 5 pages, keeps models that support `generateContent` and pass `isChatModel`
+  (no image, video or embedding models), lists the newest version first (preview/exp builds after the stable
+  model of the same version) and offers low, medium and high effort for models that report `thinking`. `stream`
+  sends `streamGenerateContent?alt=sse`: system messages join into `systemInstruction`; a chosen effort becomes
+  `thinkingLevel` LOW (minimal, low), MEDIUM or HIGH (high and above), and none or no effort sends nothing;
+  `webSearch: true` adds Google's own `googleSearch` tool, whose queries and web sources arrive as `search` and
+  `source` events. Thought parts are `reasoning` events, and one `usage` event ends the answer (output tokens
+  include thinking tokens). Google answers an invalid key with HTTP 400 `API_KEY_INVALID`, not 401: the adapter
+  turns that one case into a 401, so `classifyProviderError` says `auth`; other 400s stay 400. An answer Gemini
+  refuses (a block reason, or a SAFETY, PROHIBITED_CONTENT, BLOCKLIST, SPII or RECITATION finish) raises a fixed
+  "declined to answer" message that never includes Google's text. `generateGeminiImages(key, { prompt, n, aspectRatio })`
+  makes images with the same key. Request shapes are checked by synthetic tests
+  only; no authenticated live Gemini call has been made.
 - `endpointFor(provider, credential, { appTitle })`: the browser-direct base URL, headers and web
   search mechanism for each provider.
 - `listOpenRouterModels`, `listModelsForEndpoint`, `readOpenRouterKeyInfo`: model discovery. Lists
@@ -21,6 +39,18 @@ https://claude.ai/artifact/1sXmN1AvVjp7jVRefdCShW
   `quota` (402/429), `aborted` (`AbortError` or `TimeoutError`) or `unavailable` (anything else). It reads the
   numeric `status` off `ProviderRequestError` or any error that carries one (such as `ClaudeAuthError`).
   `message` is fixed text chosen by `kind`; provider text, which can echo request data, is never returned.
+- Web search: pass `webSearch: true` in a `ChatRequest` to an adapter whose `webSearch` is true and
+  the model may search with the provider's own built-in tool, billed to the user's key or plan:
+  Claude (Anthropic's `web_search` server tool, `CLAUDE_WEB_SEARCH_TOOL`), ChatGPT (`web_search`
+  Responses tool), Grok (a streamed `/responses` call, `streamXaiWebSearch`) and OpenRouter
+  (the `web` plugin). Each page the provider reports reading or citing arrives once as a
+  `{ type: 'source', source: { url, title } }` event. Claude, ChatGPT and Grok also send
+  `{ type: 'search', query?, url? }` as each search step starts, so a page can show what is being
+  searched live. Grok's answer is still read from the whole response on `response.completed`; if
+  its stream drops (a phone switching apps), the stored response is read back with
+  `GET /v1/responses/{id}` for up to a minute. Groq and Hugging Face have no search tool,
+  leave `webSearch` unset and ignore the flag. Covered by synthetic tests only: live searches on each
+  provider are unverified, and Anthropic API organisations can switch the tool off in their console.
 - `buildXaiResponsesBody` / `parseXaiResponsesPayload`: Grok's `/responses` endpoint, the only place
   its web_search tool exists.
 
@@ -35,9 +65,39 @@ token. In a browser, pass `claude({ subscription: { tokenFetch, readCredential, 
 method, and the stored credential (`claude-subscription:` + base64url JSON) is refreshed near expiry under a Web Lock
 and once more after a 401.
 
-- `beginClaudeSignIn()` returns `{ url, attempt }` (claude.ai authorize URL with S256 PKCE; the attempt expires after
-  20 minutes). `completeClaudeSignIn(tokenFetch, attempt, pasted, signal?)` parses `CODE#STATE` (or a bare code),
-  exchanges it, and returns the encoded credential. Errors are `ClaudeAuthError` / `ClaudeReconnectRequiredError`
+Anthropic sometimes answers a call from a browser page with a 401 saying "CORS requests are not allowed for this
+Organization", for plan accounts that are allowed moments later (measured in Motive 2026-09-26; seen in tracked on a
+fresh sign-in 2026-11-20). `claude()` asks again after `CLAUDE_BROWSER_ACCESS_RETRY_DELAYS_MS` (0.4, 1.2, 3 and 6 s)
+for both the model list and Messages, never renews the token for it, and throws `ClaudeBrowserAccessDeniedError`
+(status 401, `CLAUDE_BROWSER_ACCESS_DENIED_NOTE`) if every try is refused. Hosts must not show that error as an
+expired sign-in. `fetchClaudeRetryingBrowserAccess(send, signal?, delays?)` and `isClaudeBrowserAccessDenied(status,
+payload)` are exported for hosts with their own Anthropic calls.
+
+If the refusal is steady for an account, retries cannot help: pass `subscription.apiFetch`, a `createCodexTlsFetch` from
+`@byos/browser-tls` whose relay enables the `claude-api` destination. A plan sign-in's Messages and model-list calls then
+run inside the page's own TLS to api.anthropic.com, with no browser Origin and without the
+`anthropic-dangerous-direct-browser-access` header; the host relays ciphertext only. API keys still use `fetch`.
+
+Grok plan sign-ins (`grok({ subscription })`) have the same problem from the other side: api.x.ai bills an account's
+API credits and answers a SuperGrok/X Premium+ token without them 403 (`personal-team-blocked:spending-limit`, "You
+have run out of credits or need a Grok subscription"). xAI honours the plan only on the Grok CLI's endpoint,
+`XAI_PLAN_BASE_URL` (`https://cli-chat-proxy.grok.com/v1`), which sends no CORS allow-origin. Pass
+`subscription.apiFetch`, a `createCodexTlsFetch` whose relay enables the `grok-api` destination (Node/native: plain
+`fetch`), and a plan sign-in's model list and chat go there, chat over `/responses` as the Grok CLI does. Without
+`apiFetch` plan sign-ins keep api.x.ai; API keys always do. Not live-verified: synthetic tests fix the request shapes.
+
+The browser sign-in asks only for `user:inference` (`CLAUDE_BROWSER_OAUTH_SCOPE`), as Motive's working browser sign-in
+does. A token that also carried `user:profile` was refused from a page on every retry (tracked, 2026-11-20), while the
+same account worked in Motive. Native clients (`@byos/claude-local`) keep `CLAUDE_OAUTH_SCOPE`. Not live-verified:
+the scope is the remaining difference from Motive, not a cause Anthropic documents.
+
+- `beginClaudeSignIn(now?, { keepUntilCancelled? })` returns `{ url, attempt }` (claude.ai authorize URL with S256
+  PKCE; the attempt expires after 20 minutes unless `keepUntilCancelled`, which lasts until the host drops it).
+  `completeClaudeSignIn(tokenFetch, attempt, pasted, signal?)` parses `CODE#STATE`, a bare code or the whole callback
+  URL, exchanges it, and returns the encoded credential.
+- Keep the attempt until the user finishes or cancels: Claude's emailed sign-in link opens in the system browser, so
+  users leave the page mid-sign-in. `encodeClaudeSignInAttempt` / `decodeClaudeSignInAttempt` store it across a reload,
+  and `claudeSignInUrl(attempt)` reopens the same attempt. Beginning a new one would make an already copied code fail. Errors are `ClaudeAuthError` / `ClaudeReconnectRequiredError`
   (`status` 401) with fixed text, never provider text.
 - `claudeTokenRelayFetch({ path })` is the `tokenFetch` for a host that mounts `createClaudeTokenRelay`
   (`@byos/server`): it carries only Anthropic's token URL and POSTs the same body to the host's same-origin `path`.
@@ -88,4 +148,4 @@ PKCE transactions retain their bounded temporary local fallback for callback rec
 
 `createOnDeviceProvider(id, { runtime, bridge })` returns a credential-free adapter with `signIn: []`, `availability()`, `listModels(signal?)`, and `stream(request)`. It shares `CatalogModel`, `ChatRequest`, and `ChatEvent` types with browser adapters, but takes no token argument. The host bridge implements those three methods. Requests are gated by runtime, supported binding, and current bridge readiness before dispatch. Cancellation passes through to the bridge; hosts must honor the signal and release their engine resources when the iterator closes. Bridge failures use fixed public errors rather than leaking raw native diagnostics.
 
-Native applications own model downloads, storage, engine/IPC lifecycle, and availability probes. `availability()` reports the latest readiness state synchronously; the host refreshes that state using its asynchronous platform checks. Unavailable reasons are user-facing text: never include credentials, prompts, outputs, or raw diagnostics. A listed binding may still need a model download or Apple Intelligence enabled before inference. No native SDK is bundled and no request falls back to a web service. See [binding example](../../docs/customization.md#on-device-models).
+Native applications own model downloads, storage, engine/IPC lifecycle, and availability probes. `availability()` reports the latest readiness state synchronously; the host refreshes that state using its asynchronous platform checks. Unavailable reasons are user-facing text: never include credentials, prompts, outputs, or raw diagnostics. A listed binding may still need a model download or Apple Intelligence enabled before inference. This package bundles no native SDK; `@byos/mlx-local` provides MLX and Apple Intelligence bridges for local Node apps on Apple silicon. No request falls back to a web service. See [binding example](../../docs/customization.md#on-device-models).

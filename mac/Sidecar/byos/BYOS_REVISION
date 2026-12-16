@@ -1,4 +1,4 @@
-commit=1f3dd06d84c84becc3bee8f9b857ab9442d974ef
+commit=62890f8179d7cde787b60e9e63473e8ee472e7ad
 sourcePath=packages
 mode=packages
 packages=chatgpt-local,claude-local,core,grok-local,providers

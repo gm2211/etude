@@ -1,0 +1,250 @@
+{
+  "description": "Synthetic vectors for the Gemini adapter (TypeScript: packages/providers/src/gemini.ts; Swift: ByosCore GeminiAPI). No real key, no live call. TypeScript runs them through fetch stubs, Swift through the pure GeminiAPI half.",
+  "key": "synthetic-gemini-key-123",
+  "constants": {
+    "apiKeyUrl": "https://aistudio.google.com/apikey",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "defaultImageModel": "gemini-3.1-flash-image"
+  },
+  "thinkingLevels": [
+    { "effort": null, "expect": null },
+    { "effort": "none", "expect": null },
+    { "effort": "minimal", "expect": "LOW" },
+    { "effort": "low", "expect": "LOW" },
+    { "effort": "medium", "expect": "MEDIUM" },
+    { "effort": "high", "expect": "HIGH" },
+    { "effort": "xhigh", "expect": "HIGH" },
+    { "effort": "max", "expect": "HIGH" },
+    { "effort": "ultra", "expect": "HIGH" }
+  ],
+  "chatBodies": [
+    {
+      "name": "roles, system turns, search and effort",
+      "model": "models/gemini-3-flash",
+      "messages": [
+        { "role": "system", "content": "Be brief." },
+        { "role": "user", "content": "Hello" },
+        { "role": "assistant", "content": "Hi there" },
+        { "role": "system", "content": "Use plain words." },
+        { "role": "user", "content": "Why?" }
+      ],
+      "webSearch": true,
+      "effort": "xhigh",
+      "expectUrl": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:streamGenerateContent?alt=sse",
+      "expect": {
+        "contents": [
+          { "role": "user", "parts": [{ "text": "Hello" }] },
+          { "role": "model", "parts": [{ "text": "Hi there" }] },
+          { "role": "user", "parts": [{ "text": "Why?" }] }
+        ],
+        "systemInstruction": { "parts": [{ "text": "Be brief.\n\nUse plain words." }] },
+        "tools": [{ "googleSearch": {} }],
+        "generationConfig": { "thinkingConfig": { "thinkingLevel": "HIGH" } }
+      }
+    },
+    {
+      "name": "nothing extra when none was asked for",
+      "model": "gemini-3-flash",
+      "messages": [{ "role": "user", "content": "hi" }],
+      "expectUrl": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:streamGenerateContent?alt=sse",
+      "expect": { "contents": [{ "role": "user", "parts": [{ "text": "hi" }] }] }
+    },
+    {
+      "name": "effort none leaves the model's own thinking",
+      "model": "  models/gemini-3.6-flash-preview ",
+      "messages": [{ "role": "user", "content": "hi" }],
+      "effort": "none",
+      "expectUrl": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash-preview:streamGenerateContent?alt=sse",
+      "expect": { "contents": [{ "role": "user", "parts": [{ "text": "hi" }] }] }
+    }
+  ],
+  "invalidModelIds": ["gemini/../x?key=1", "", "   ", "models/", "-gemini", "gemini flash"],
+  "models": {
+    "pages": [
+      {
+        "models": [
+          { "name": "models/gemini-2.5-flash-lite", "displayName": "Gemini 2.5 Flash-Lite", "supportedGenerationMethods": ["generateContent"] },
+          { "name": "models/gemini-3.6-flash-preview", "supportedGenerationMethods": ["generateContent"], "thinking": true },
+          { "name": "models/embedding-001", "supportedGenerationMethods": ["embedContent"] },
+          { "name": "models/gemini-3.6-flash", "displayName": "Gemini 3.6 Flash", "supportedGenerationMethods": ["generateContent", "countTokens"], "thinking": true },
+          { "name": "models/imagen-4.0-generate", "supportedGenerationMethods": ["generateContent"] },
+          { "name": "models/gemini-3.1-flash-image", "supportedGenerationMethods": ["generateContent"] },
+          { "name": "models/bad id", "supportedGenerationMethods": ["generateContent"] }
+        ],
+        "nextPageToken": "next page/1"
+      },
+      {
+        "models": [
+          { "name": "models/gemini-2.5-flash-lite", "supportedGenerationMethods": ["generateContent"] },
+          { "name": "models/gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] },
+          { "name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"], "thinking": false }
+        ]
+      }
+    ],
+    "expect": [
+      { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen" },
+      { "id": "gemini-3.6-flash", "name": "Gemini 3.6 Flash", "reasoningEfforts": ["low", "medium", "high"] },
+      { "id": "gemini-3.6-flash-preview", "name": "Gemini 3.6 Flash Preview", "reasoningEfforts": ["low", "medium", "high"] },
+      { "id": "gemini-2.5-flash-lite", "name": "Gemini 2.5 Flash-Lite" },
+      { "id": "gemini-2.5-flash", "name": "Gemini 2.5 Flash" }
+    ],
+    "expectUrls": [
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&pageToken=next%20page%2F1"
+    ]
+  },
+  "invalidKeyStatus": [
+    { "name": "API_KEY_INVALID", "status": 400, "body": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"API key not valid. Please pass a valid API key.\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\"}]}}", "expect": 401 },
+    { "name": "an expired key reads the same way", "status": 400, "body": "{\"error\":{\"details\":[{\"reason\":\"API_KEY_EXPIRED\"}]}}", "expect": 401 },
+    { "name": "another reason stays a 400", "status": 400, "body": "{\"error\":{\"details\":[{\"reason\":\"SOMETHING_ELSE\"}]}}", "expect": 400 },
+    { "name": "a reason that only contains the prefix stays a 400", "status": 400, "body": "{\"error\":{\"details\":[{\"reason\":\"NOT_API_KEY_INVALID\"}]}}", "expect": 400 },
+    { "name": "no details stays a 400", "status": 400, "body": "{\"error\":{\"message\":\"bad\"}}", "expect": 400 },
+    { "name": "not JSON stays a 400", "status": 400, "body": "not json", "expect": 400 },
+    { "name": "only a 400 is remapped", "status": 403, "body": "{\"error\":{\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}", "expect": 403 }
+  ],
+  "streams": [
+    {
+      "name": "text and thoughts across split chunks, one usage event",
+      "chunks": [
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Thinking\",\"thought\":true}]}}],\"usageMetadata\":{\"promptTokenCount\":5,\"thoughtsTokenCount\":1}}\n\ndata: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"He",
+        "l\"}]}}],\"usageMetadata\":{\"promptTokenCount\":5,\"candidatesTokenCount\":1,\"thoughtsTokenCount\":3}}\r\n\r\ndata: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"lo\"}]}}],\"usageMetadata\":{\"promptTokenCount\":5,\"candidatesTokenCount\":2,\"thoughtsTokenCount\":3}}\n\n"
+      ],
+      "expect": [
+        { "type": "reasoning", "text": "Thinking" },
+        { "type": "text", "text": "Hel" },
+        { "type": "text", "text": "lo" },
+        { "type": "usage", "inputTokens": 5, "outputTokens": 5 },
+        { "type": "done" }
+      ]
+    },
+    {
+      "name": "no usage metadata means no usage event; comments, [DONE] and junk lines are skipped",
+      "chunks": [
+        ": keep-alive\n\nevent: message\ndata: not json\n\ndata: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}\n\ndata: [DONE]\n\n"
+      ],
+      "expect": [
+        { "type": "text", "text": "ok" },
+        { "type": "done" }
+      ]
+    },
+    {
+      "name": "searches and sources once each, http(s) only, title falls back to the address",
+      "chunks": [
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"x\"}]},\"groundingMetadata\":{\"webSearchQueries\":[\"weather\",\"  \"],\"groundingChunks\":[{\"web\":{\"uri\":\"https://a.example/1\",\"title\":\"A\"}},{\"web\":{\"uri\":\"javascript:alert(1)\"}}]}}]}\n\n",
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"y\"}]},\"groundingMetadata\":{\"webSearchQueries\":[\"weather\",\"news\"],\"groundingChunks\":[{\"web\":{\"uri\":\"https://a.example/1\",\"title\":\"A\"}},{\"web\":{\"uri\":\"https://b.example/2\"}}]}}]}\n\n"
+      ],
+      "expect": [
+        { "type": "text", "text": "x" },
+        { "type": "search", "query": "weather" },
+        { "type": "source", "url": "https://a.example/1", "title": "A" },
+        { "type": "text", "text": "y" },
+        { "type": "search", "query": "news" },
+        { "type": "source", "url": "https://b.example/2", "title": "https://b.example/2" },
+        { "type": "done" }
+      ]
+    },
+    {
+      "name": "an error inside the stream is redacted",
+      "chunks": ["data: {\"error\":{\"message\":\"Quota hit for synthetic-gemini-key-123\"}}\n\n"],
+      "expectError": "Quota hit for [redacted]"
+    },
+    {
+      "name": "an error with no message",
+      "chunks": ["data: {\"error\":{\"code\":500}}\n\n"],
+      "expectError": "Gemini stopped with an error."
+    },
+    {
+      "name": "a blocked prompt is a refusal in plain words",
+      "chunks": ["data: {\"promptFeedback\":{\"blockReason\":\"PROHIBITED_CONTENT: leaked detail\"}}\n\n"],
+      "expectError": "Gemini declined to answer this. Try rephrasing the question."
+    },
+    {
+      "name": "an unspecified block reason is not a refusal",
+      "chunks": ["data: {\"promptFeedback\":{\"blockReason\":\"BLOCK_REASON_UNSPECIFIED\"}}\n\n"],
+      "expectError": "Gemini sent back an empty answer. Try again."
+    },
+    {
+      "name": "finish reason SAFETY",
+      "chunks": ["data: {\"candidates\":[{\"finishReason\":\"SAFETY\"}]}\n\n"],
+      "expectError": "Gemini declined to answer this. Try rephrasing the question."
+    },
+    {
+      "name": "finish reason RECITATION",
+      "chunks": ["data: {\"candidates\":[{\"finishReason\":\"RECITATION\"}]}\n\n"],
+      "expectError": "Gemini declined to answer this. Try rephrasing the question."
+    },
+    {
+      "name": "finish reason STOP with no text is empty",
+      "chunks": ["data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n"],
+      "expectError": "Gemini sent back an empty answer. Try again."
+    },
+    {
+      "name": "thoughts alone are not an answer",
+      "chunks": ["data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"only thinking\",\"thought\":true}]}}]}\n\n"],
+      "expectError": "Gemini sent back an empty answer. Try again."
+    },
+    {
+      "name": "a last line with no newline is still read",
+      "chunks": ["data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"tail\"}]}}]}"],
+      "expect": [
+        { "type": "text", "text": "tail" },
+        { "type": "done" }
+      ]
+    }
+  ],
+  "imageBodies": [
+    {
+      "name": "no ratio",
+      "prompt": "a small owl",
+      "expectUrl": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",
+      "expect": { "contents": [{ "parts": [{ "text": "a small owl" }] }], "generationConfig": { "responseModalities": ["IMAGE"] } }
+    },
+    {
+      "name": "the ratio goes under imageConfig as written, never responseFormat",
+      "prompt": "a small owl",
+      "aspectRatio": "16:9",
+      "model": "models/gemini-3.1-flash-image",
+      "expectUrl": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",
+      "expect": { "contents": [{ "parts": [{ "text": "a small owl" }] }], "generationConfig": { "responseModalities": ["IMAGE"], "imageConfig": { "aspectRatio": "16:9" } } }
+    }
+  ],
+  "invalidImageModels": ["../evil", "Gemini-3", "", "models/"],
+  "invalidAspectRatios": ["16-9", "169:9", "16:", ":9", "a:b", "16:9:1"],
+  "imageExtraction": [
+    {
+      "name": "the final non-thought image wins",
+      "payload": { "candidates": [{ "content": { "parts": [
+        { "text": "here you go" },
+        { "thought": true, "inlineData": { "mimeType": "image/png", "data": "dGhvdWdodA==" } },
+        { "inlineData": { "mimeType": "image/png", "data": "Zmlyc3Q=" } },
+        { "inlineData": { "mimeType": "image/jpeg", "data": "ZmluYWw=" } }
+      ] } }] },
+      "expect": { "mime": "image/jpeg", "base64": "ZmluYWw=" }
+    },
+    {
+      "name": "snake case parts",
+      "payload": { "candidates": [{ "content": { "parts": [{ "inline_data": { "mime_type": "image/webp", "data": "AAAA" } }] } }] },
+      "expect": { "mime": "image/webp", "base64": "AAAA" }
+    },
+    {
+      "name": "a mime type that is not an image is ignored",
+      "payload": { "candidates": [{ "content": { "parts": [{ "inlineData": { "mimeType": "text/html", "data": "AAAA" } }] } }] },
+      "expect": null
+    },
+    {
+      "name": "data that is not base64 is ignored",
+      "payload": { "candidates": [{ "content": { "parts": [{ "inlineData": { "mimeType": "image/png", "data": "<script>" } }] } }] },
+      "expect": null
+    },
+    {
+      "name": "text only",
+      "payload": { "candidates": [{ "content": { "parts": [{ "text": "I cannot draw that" }] } }] },
+      "expect": null
+    },
+    {
+      "name": "no candidates",
+      "payload": {},
+      "expect": null
+    }
+  ]
+}

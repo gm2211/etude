@@ -8,7 +8,8 @@ import {
   isGrokSubscriptionRecord,
   type GrokSubscriptionOptions,
 } from './grok-sign-in.js';
-import { endpointFor, type EndpointOptions } from './endpoints.js';
+import { endpointFor, XAI_PLAN_BASE_URL, type CloudEndpoint, type EndpointFetch, type EndpointOptions } from './endpoints.js';
+import { streamXaiResponses, streamXaiWebSearch } from './xai-responses.js';
 
 /**
  * Ready-made ByosProvider adapters for the three browser-direct providers. Each lists models live
@@ -25,6 +26,8 @@ export function openrouter(options: EndpointOptions = {}): ByosProvider {
     // PKCE runs entirely in the browser: OpenRouter's key exchange answers CORS.
     signIn: [{ kind: 'pkce', handshakeViaSite: false }] satisfies SignInMethod[],
     availability: () => ({ available: true }),
+    // OpenRouter's `web` plugin, billed to the user's OpenRouter credits.
+    webSearch: true,
     listModels: async (token, signal) => toCatalog(await listOpenRouterModels(token, signal)),
     stream: (token, request) => streamChatCompletions(endpointFor('openrouter', token, options), request),
   };
@@ -37,14 +40,24 @@ export type GrokProviderOptions = {
    * near expiry (single-flight, cross-tab) and once more after a 401. Without it a record token is
    * used until it expires, then the user must reconnect. API keys are never refreshed.
    */
-  subscription?: GrokSubscriptionOptions;
+  subscription?: GrokSubscriptionOptions & {
+    /**
+     * How a plan sign-in's calls reach the Grok CLI's endpoint (XAI_PLAN_BASE_URL), the only place
+     * xAI honours a SuperGrok/X Premium+ plan: api.x.ai bills API credits instead and answers 403
+     * without them. That host sends no CORS allow-origin, so a browser passes its browser-TLS fetch
+     * (`createCodexTlsFetch`, relay destination `grok-api`); Node/native can pass `globalThis.fetch`.
+     * Omitted, a plan sign-in keeps using api.x.ai. API keys always use api.x.ai.
+     */
+    apiFetch?: EndpointFetch;
+  };
 };
 
 /**
  * Grok (xAI). TOKEN RULE: only the access token is ever sent to api.x.ai, never the encoded
  * `grok-subscription:` record. A refresh grant goes browser -> auth.x.ai inside browser TLS (the
  * ciphertext `xai-auth` relay destination), or directly from Node/native; never a plaintext relay.
- * 403 is not retried: some SuperGrok tiers answer 403 while signed in.
+ * 403 is not retried. A plan sign-in on api.x.ai answers 403 when the account has no API credits,
+ * which is why `subscription.apiFetch` routes plan calls to the Grok CLI's endpoint instead.
  */
 export function grok(options: GrokProviderOptions = {}): ByosProvider {
   const subscription = options.subscription && createGrokSubscription(options.subscription);
@@ -57,6 +70,13 @@ export function grok(options: GrokProviderOptions = {}): ByosProvider {
     if (!current || force || current.expiresAt <= Date.now()) throw new GrokReconnectRequiredError();
     return current.accessToken;
   }
+
+  /** A plan sign-in goes to the Grok CLI's endpoint when the host can reach it; keys go to api.x.ai. */
+  const endpoint = (token: string, key: string): CloudEndpoint => {
+    const apiFetch = options.subscription?.apiFetch;
+    if (!apiFetch || !isGrokSubscriptionRecord(token)) return endpointFor('xai', key);
+    return { ...endpointFor('xai', key, { credential: 'subscription' }), baseUrl: XAI_PLAN_BASE_URL, fetch: apiFetch };
+  };
 
   const retryable = (error: unknown, token: string) =>
     error instanceof ProviderRequestError && error.status === 401 && isGrokSubscriptionRecord(token);
@@ -79,18 +99,26 @@ export function grok(options: GrokProviderOptions = {}): ByosProvider {
       { kind: 'api-key', hint: 'An xAI API key from console.x.ai' },
     ],
     availability: () => ({ available: true }),
-    listModels: (token, signal) => withRetry(token, signal, async key => toCatalog(await listModelsForEndpoint(endpointFor('xai', key), signal))),
+    listModels: (token, signal) => withRetry(token, signal, async key => toCatalog(await listModelsForEndpoint(endpoint(token, key), signal))),
+    // Grok searches only through /responses, so a webSearch request takes that path.
+    webSearch: true,
     async *stream(token, request) {
+      // The Grok CLI's endpoint speaks Responses (as the CLI does); api.x.ai keeps chat completions.
+      const run = (key: string) => {
+        const target = endpoint(token, key);
+        if (target.baseUrl === XAI_PLAN_BASE_URL) return streamXaiResponses(target, request, Boolean(request.webSearch));
+        return request.webSearch ? streamXaiWebSearch(target, request) : streamChatCompletions(target, request);
+      };
       const key = await accessToken(token, false, request.signal);
       let started = false;
       try {
-        for await (const event of streamChatCompletions(endpointFor('xai', key), request)) { started = true; yield event; }
+        for await (const event of run(key)) { started = true; yield event; }
         return;
       } catch (error) {
         if (started || !retryable(error, token)) throw error;
       }
       const retryKey = await accessToken(options.subscription?.readCredential() || token, true, request.signal);
-      yield* streamChatCompletions(endpointFor('xai', retryKey), request);
+      yield* run(retryKey);
     },
   };
 }
