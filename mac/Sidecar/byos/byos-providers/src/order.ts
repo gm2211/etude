@@ -3,8 +3,8 @@
  * recommended. Sites inherit this and can pass their own order instead.
  *
  * The major AI subscriptions come first (Claude, ChatGPT, Grok, Gemini), then the pay-as-you-go
- * services: OpenRouter, Groq, Hugging Face (Giulio, 2026-10-11). A listed key with no adapter yet,
- * such as Gemini, only reserves its place. Every listed service is currently recommended, Claude
+ * services: OpenRouter, Groq, Hugging Face (Giulio, 2026-10-11). Gemini's adapter (gemini.ts) takes a
+ * Gemini API key, which a Google AI plan's monthly credits pay for. Every listed service is currently recommended, Claude
  * included now that its subscription sign-in is supported (see claude.ts).
  */
 export type ServiceKey = 'claude' | 'chatgpt' | 'grok' | 'gemini' | 'openrouter' | 'groq' | 'huggingface';

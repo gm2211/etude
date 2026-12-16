@@ -3,7 +3,7 @@
 // Run it under the sandbox (the exporter executes code from the BYOS checkout):
 //   ~/.claude/bin/safe-run.sh -C . -- node scripts/sync-byos.mjs /path/to/byos <full-40-character-commit-sha>
 // The SHA is required and must be a full commit id; `main` and abbreviations are refused.
-// Mirrors the "chess-lens" entry in BYOS's consumers.json.
+// Mirrors the "etude" entry in BYOS's consumers.json.
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
