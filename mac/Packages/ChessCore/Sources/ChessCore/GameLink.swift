@@ -35,7 +35,11 @@ public struct GameLink: Equatable, Sendable {
                let u = URL(string: "https://lichess.org/api/study/\(parts[1])/\(parts[2]).pgn?comments=true&variations=true&clocks=false") {
                 return GameLink(kind: .lichessStudy, fetchURL: u, accept: "application/x-chess-pgn", flipped: false, source: "lichess.org")
             }
-            // Game: /<8 or 12>[/white|/black]; the exporter wants the 8-character game id.
+            // Game: /<8 or 12>[/white|/black]; the exporter wants the 8-character game id. A game page's canonical
+            // address, which is what Safari's share sheet hands over, is /game/<id>; an embed is /embed/game/<id>.
+            var parts = parts
+            if parts.count >= 3, parts[0] == "embed", parts[1] == "game" { parts.removeFirst(2) }
+            else if parts.count >= 2, parts[0] == "game", parts[1] != "export" { parts.removeFirst() }
             if let first = parts.first, isID(first, [8, 12]), !lichessReserved.contains(first.lowercased()),
                parts.count == 1 || (parts.count == 2 && ["white", "black"].contains(parts[1])),
                let u = URL(string: "https://lichess.org/game/export/\(first.prefix(8))?evals=true&literate=true&clocks=false") {

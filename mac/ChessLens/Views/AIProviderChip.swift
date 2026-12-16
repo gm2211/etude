@@ -22,6 +22,6 @@ struct AIProviderChip<Popover: View>: View {
         }
         .buttonStyle(.plain)
         .help(ready ? "AI ready" : "AI not set up")
-        .popover(isPresented: $shown, arrowEdge: .bottom) { popover() }
+        .panelPopover(isPresented: $shown, sheetOnPhone: true) { popover() }
     }
 }

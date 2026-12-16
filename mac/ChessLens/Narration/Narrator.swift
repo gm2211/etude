@@ -1,6 +1,8 @@
 import Foundation
 import Observation
+#if canImport(KokoroTTS)
 import KokoroTTS
+#endif
 import VoiceKit
 
 /// A lesson voice. `speak` returns when the narration has been heard to the end, or was stopped or its task

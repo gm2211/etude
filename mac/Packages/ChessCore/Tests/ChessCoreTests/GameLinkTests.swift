@@ -20,6 +20,15 @@ final class GameLinkTests: XCTestCase {
         XCTAssertEqual(link("https://en.lichess.org/abcd1234/white")?.flipped, false)
     }
 
+    func testLichessCanonicalAndEmbedAddresses() {
+        let want = "https://lichess.org/game/export/abcd1234?evals=true&literate=true&clocks=false"
+        XCTAssertEqual(link("https://lichess.org/game/abcd1234")?.kind, .lichessGame)
+        XCTAssertEqual(link("https://lichess.org/game/abcd1234")?.fetchURL.absoluteString, want)
+        XCTAssertEqual(link("https://lichess.org/embed/game/abcd1234?theme=auto")?.fetchURL.absoluteString, want)
+        XCTAssertEqual(link("https://lichess.org/game/abcd1234/black")?.flipped, true)
+        XCTAssertEqual(link("https://lichess.org/game/export/abcd1234")?.kind, .generic)
+    }
+
     func testLichessStudyChapter() {
         let l = link("https://lichess.org/study/AbCdEf12/Zy9xWv87")
         XCTAssertEqual(l?.kind, .lichessStudy)

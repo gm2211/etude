@@ -60,6 +60,14 @@ final class AskAI {
         draft = ""
     }
 
+    /// Snapshot mode: a finished exchange about node `id`, with no model behind it.
+    func installForSnapshot(_ exchange: [AskMessage], at id: Int) {
+        clear()
+        messages = exchange
+        askedAt = id
+        isOpen = true
+    }
+
     /// Empties the conversation (and stops a request in flight).
     func clear() {
         task?.cancel(); task = nil

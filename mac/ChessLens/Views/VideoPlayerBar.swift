@@ -120,6 +120,7 @@ struct VideoPlayerBar: View {
             let t = video.time(at: ctx.date) / video.speed
             Text("\(VideoPlan.clock(t)) / \(VideoPlan.clock(video.totalTime / video.speed))")
                 .font(.system(size: 11.5, weight: .medium).monospacedDigit()).foregroundStyle(Theme.ink2)
+                .lineLimit(1).fixedSize()
         }
         .accessibilityLabel("Time")
     }

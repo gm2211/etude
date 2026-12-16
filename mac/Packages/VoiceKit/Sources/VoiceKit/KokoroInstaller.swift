@@ -127,6 +127,7 @@ public struct KokoroInstaller: Sendable {
 
     /// Runs a tool to completion (terminated if the task is cancelled); a non-zero exit throws with its stderr.
     static func run(_ tool: String, _ args: [String]) async throws {
+        #if os(macOS)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = args
@@ -150,6 +151,10 @@ public struct KokoroInstaller: Sendable {
             if msg.contains("No space left") { throw KokoroInstallError.notEnoughSpace(needed: spaceNeeded, available: 0) }
             throw KokoroInstallError.unpackFailed(msg.isEmpty ? "tar exited with status \(status)" : String(msg.prefix(300)))
         }
+        #else
+        // No child processes outside macOS: the Kokoro voice is not offered there.
+        throw KokoroInstallError.unpackFailed("Unpacking is not available on this platform.")
+        #endif
     }
 
     /// Streams the file through SHA-256 off the caller's thread. Lowercase hex.
@@ -167,11 +172,13 @@ public struct KokoroInstaller: Sendable {
     }
 }
 
+#if os(macOS)
 private final class ProcessBox: @unchecked Sendable {
     let process: Process
     init(_ p: Process) { process = p }
     func terminate() { if process.isRunning { process.terminate() } }
 }
+#endif
 
 /// One download task on its own session, so the delegate gets byte counts (the async `download(from:delegate:)`
 /// does not report them). The file is moved to `destination` as soon as URLSession hands it over.

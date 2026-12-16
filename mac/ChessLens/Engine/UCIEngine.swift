@@ -1,6 +1,9 @@
 import Foundation
 import ChessCore
 import os
+#if !os(macOS)
+import StockfishKit
+#endif
 
 let engineLog = Logger(subsystem: "app.chesslens.ChessLens", category: "engine")
 
@@ -37,8 +40,9 @@ enum EngineError: Error, LocalizedError {
     }
 }
 
-/// Wraps a Stockfish child process speaking UCI. One search runs at a time; asking for a new one
-/// stops the old one and waits for its `bestmove` first, so stale `info` lines never leak through.
+/// Wraps a Stockfish engine speaking UCI: a child process on macOS, an in-process engine on iOS (which may not
+/// spawn processes). One search runs at a time; asking for a new one stops the old one and waits for its
+/// `bestmove` first, so stale `info` lines never leak through.
 actor UCIEngine {
     private struct Active {
         let id: Int
@@ -48,9 +52,7 @@ actor UCIEngine {
     }
 
     private let executableURL: URL?
-    private var process: Process?
-    private var input: FileHandle?
-    private var output: FileHandle?
+    private var transport: (any EngineTransport)?
     private var readTask: Task<Void, Never>?
     private var startTask: Task<Void, Error>?
     private var started = false
@@ -72,11 +74,20 @@ actor UCIEngine {
     private var stopWaiters: [CheckedContinuation<Void, Never>] = []
     private var tokenWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
 
+    #if os(macOS)
     init(executableURL: URL?, threads: Int = UCIEngine.performanceCoreCount, hash: Int = 256) {
         self.executableURL = executableURL
         self.threads = threads
         self.hash = hash
     }
+    #else
+    /// Up to three engines share the phone's cores and memory, so the defaults are smaller than on the Mac.
+    init(executableURL: URL?, threads: Int = min(UCIEngine.performanceCoreCount, 4), hash: Int = 64) {
+        self.executableURL = executableURL
+        self.threads = threads
+        self.hash = hash
+    }
+    #endif
 
     /// Stored now, sent before the next search (never while one is running).
     func setOptions(threads: Int, hash: Int) {
@@ -89,10 +100,21 @@ actor UCIEngine {
         pendingOptions.append(contentsOf: options)
     }
 
+    #if os(macOS)
     static var defaultExecutableURL: URL? {
         let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/stockfish")
         return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
     }
+    #else
+    /// The engine is linked in; this is the resources folder when the nets (`Networks`) ship with the app, so
+    /// callers' "is there an engine?" nil checks keep working.
+    static var defaultExecutableURL: URL? {
+        guard let resources = Bundle.main.resourceURL else { return nil }
+        var isDir: ObjCBool = false
+        let nets = resources.appendingPathComponent("Networks")
+        return FileManager.default.fileExists(atPath: nets.path, isDirectory: &isDir) && isDir.boolValue ? resources : nil
+    }
+    #endif
 
     /// Number of performance cores (falls back to half of the active cores).
     static var performanceCoreCount: Int {
@@ -120,41 +142,16 @@ actor UCIEngine {
         dead = false
         pendingOptions = sentOptions + pendingOptions
         sentOptions = []
-        let p = Process()
-        p.executableURL = url
-        let inPipe = Pipe(), outPipe = Pipe()
-        p.standardInput = inPipe
-        p.standardOutput = outPipe
-        let errPipe = Pipe()
-        p.standardError = errPipe
-        errPipe.fileHandleForReading.readabilityHandler = { h in
-            let d = h.availableData
-            if !d.isEmpty { engineLog.error("stderr: \(String(decoding: d, as: UTF8.self), privacy: .public)") }
-        }
-        p.terminationHandler = { [weak self] proc in
-            engineLog.info("stockfish exited status=\(proc.terminationStatus)")
+        #if os(macOS)
+        let t: any EngineTransport = ProcessTransport(executableURL: url)
+        #else
+        _ = url
+        let t: any EngineTransport = InProcessTransport()
+        #endif
+        let lines = try t.launch(onExit: { [weak self] in
             Task { await self?.processDied(generation) }
-        }
-        do { try p.run() } catch {
-            engineLog.error("launch failed: \(error.localizedDescription, privacy: .public)")
-            throw EngineError.launchFailed(error.localizedDescription)
-        }
-        process = p
-        input = inPipe.fileHandleForWriting
-        let reader = outPipe.fileHandleForReading
-        output = reader
-        _ = errPipe
-        // readabilityHandler rather than `reader.bytes.lines`: Foundation runs every FileHandle.AsyncBytes read on one
-        // serial queue (AsyncBytesIOActorQueue) with a blocking read(2), so an idle engine (live analysis stopped while
-        // playing) parks that queue and the play engine's `bestmove` is never read: "Stockfish is thinking..." forever.
-        let lines = AsyncStream<String> { cont in
-            let buffer = LineBuffer()
-            reader.readabilityHandler = { h in
-                let data = h.availableData
-                if data.isEmpty { h.readabilityHandler = nil; cont.finish(); return }
-                for line in buffer.append(data) { cont.yield(line) }
-            }
-        }
+        })
+        transport = t
         readTask = Task { [weak self] in
             for await line in lines {
                 await self?.handle(line: line)
@@ -180,28 +177,23 @@ actor UCIEngine {
     }
 
     func shutdown() {
-        guard let p = process, p.isRunning else { return }
-        send("quit")
-        // Give it a moment, then make sure.
-        Task { [p] in
-            try? await Task.sleep(for: .milliseconds(300))
-            if p.isRunning { p.terminate() }
-        }
+        guard let t = transport, t.isRunning else { return }
+        t.quit()
         readTask?.cancel()
-        output?.readabilityHandler = nil
+        t.stopReading()
     }
 
     /// Kills a process that stopped answering. Waiting searches end without a move (or throw `terminated`);
     /// the next `start()` or `search` launches a fresh process with the same options.
     func restart() {
         engineLog.error("restarting an unresponsive engine")
-        let p = process
+        let t = transport
         readTask?.cancel()
-        output?.readabilityHandler = nil
+        t?.stopReading()
         processDied(launches)
         launches += 1                      // the old process's termination handler is now ignored
-        process = nil; input = nil; output = nil
-        if let p, p.isRunning { p.terminate() }
+        transport = nil
+        t?.kill()
     }
 
     private func processDied(_ generation: Int) {
@@ -220,8 +212,8 @@ actor UCIEngine {
     // MARK: IO
 
     private func send(_ command: String) {
-        guard let input, !dead else { return }
-        try? input.write(contentsOf: Data((command + "\n").utf8))
+        guard let transport, !dead else { return }
+        transport.send(command)
     }
 
     private func waitFor(_ token: String) async {
@@ -261,8 +253,15 @@ actor UCIEngine {
     }
 
     private func sendPendingOptions() {
-        if threads != appliedThreads { send("setoption name Threads value \(threads)"); appliedThreads = threads }
-        if hash != appliedHash { send("setoption name Hash value \(hash)"); appliedHash = hash }
+        #if os(macOS)
+        let (t, h) = (threads, hash)
+        #else
+        // The settings can ask for more than a phone should give one of up to three engines.
+        let t = max(1, min(threads, ProcessInfo.processInfo.activeProcessorCount))
+        let h = max(1, min(hash, 256))
+        #endif
+        if threads != appliedThreads { send("setoption name Threads value \(t)"); appliedThreads = threads }
+        if hash != appliedHash { send("setoption name Hash value \(h)"); appliedHash = hash }
         for o in pendingOptions { send("setoption name \(o.name) value \(o.value)") }
         sentOptions.append(contentsOf: pendingOptions)
         pendingOptions = []
@@ -345,6 +344,119 @@ actor UCIEngine {
     }
 }
 
+// MARK: Transports
+
+/// How the actor reaches one launched engine. A transport is used for a single launch.
+private protocol EngineTransport: AnyObject, Sendable {
+    /// Starts the engine. Its output lines arrive on the stream; `onExit` runs once when the engine ends.
+    func launch(onExit: @escaping @Sendable () -> Void) throws -> AsyncStream<String>
+    func send(_ command: String)
+    /// Asks the engine to quit, and makes sure it ends shortly after.
+    func quit()
+    /// Stops delivering output (the actor no longer reads it).
+    func stopReading()
+    /// Ends the engine now.
+    func kill()
+    var isRunning: Bool { get }
+}
+
+#if os(macOS)
+/// A Stockfish child process on pipes.
+private final class ProcessTransport: EngineTransport, @unchecked Sendable {
+    private let executableURL: URL
+    private var process: Process?
+    private var input: FileHandle?
+    private var output: FileHandle?
+
+    init(executableURL: URL) { self.executableURL = executableURL }
+
+    func launch(onExit: @escaping @Sendable () -> Void) throws -> AsyncStream<String> {
+        let p = Process()
+        p.executableURL = executableURL
+        let inPipe = Pipe(), outPipe = Pipe()
+        p.standardInput = inPipe
+        p.standardOutput = outPipe
+        let errPipe = Pipe()
+        p.standardError = errPipe
+        errPipe.fileHandleForReading.readabilityHandler = { h in
+            let d = h.availableData
+            if !d.isEmpty { engineLog.error("stderr: \(String(decoding: d, as: UTF8.self), privacy: .public)") }
+        }
+        p.terminationHandler = { proc in
+            engineLog.info("stockfish exited status=\(proc.terminationStatus)")
+            onExit()
+        }
+        do { try p.run() } catch {
+            engineLog.error("launch failed: \(error.localizedDescription, privacy: .public)")
+            throw EngineError.launchFailed(error.localizedDescription)
+        }
+        process = p
+        input = inPipe.fileHandleForWriting
+        let reader = outPipe.fileHandleForReading
+        output = reader
+        _ = errPipe
+        // readabilityHandler rather than `reader.bytes.lines`: Foundation runs every FileHandle.AsyncBytes read on one
+        // serial queue (AsyncBytesIOActorQueue) with a blocking read(2), so an idle engine (live analysis stopped while
+        // playing) parks that queue and the play engine's `bestmove` is never read: "Stockfish is thinking..." forever.
+        return AsyncStream<String> { cont in
+            let buffer = LineBuffer()
+            reader.readabilityHandler = { h in
+                let data = h.availableData
+                if data.isEmpty { h.readabilityHandler = nil; cont.finish(); return }
+                for line in buffer.append(data) { cont.yield(line) }
+            }
+        }
+    }
+
+    func send(_ command: String) {
+        try? input?.write(contentsOf: Data((command + "\n").utf8))
+    }
+
+    func quit() {
+        guard let p = process else { return }
+        send("quit")
+        // Give it a moment, then make sure.
+        Task { [p] in
+            try? await Task.sleep(for: .milliseconds(300))
+            if p.isRunning { p.terminate() }
+        }
+    }
+
+    func stopReading() { output?.readabilityHandler = nil }
+
+    func kill() {
+        if let p = process, p.isRunning { p.terminate() }
+        process = nil; input = nil; output = nil
+    }
+
+    var isRunning: Bool { process?.isRunning ?? false }
+}
+#else
+/// Stockfish linked into the app (iOS forbids child processes).
+private final class InProcessTransport: EngineTransport, @unchecked Sendable {
+    private let engine = InProcessStockfish()
+
+    func launch(onExit: @escaping @Sendable () -> Void) throws -> AsyncStream<String> {
+        do { return try engine.start(onExit: onExit) } catch {
+            engineLog.error("launch failed: \(String(describing: error), privacy: .public)")
+            throw EngineError.launchFailed(String(describing: error))
+        }
+    }
+
+    func send(_ command: String) { engine.send(command) }
+
+    /// The engine quits on its own thread (stopping any search) without blocking the caller.
+    func quit() { engine.terminate() }
+
+    func stopReading() {}
+
+    func kill() { engine.terminate() }
+
+    var isRunning: Bool { engine.isRunning }
+}
+#endif
+
+#if os(macOS)
 /// Splits stdout chunks into newline-terminated lines. Only touched from the pipe's readability handler, which
 /// FileHandle calls serially.
 private final class LineBuffer: @unchecked Sendable {
@@ -362,3 +474,4 @@ private final class LineBuffer: @unchecked Sendable {
         return lines
     }
 }
+#endif

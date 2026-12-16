@@ -1,5 +1,4 @@
 import Foundation
-import AppKit
 import UniformTypeIdentifiers
 import ChessCore
 import BoardVision
@@ -33,7 +32,7 @@ extension AppModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         if let type = UTType(filenameExtension: url.pathExtension.lowercased()), type.conforms(to: .image) {
-            if let img = NSImage(contentsOf: url) { stageImage(img) } else { showToast("That image could not be read.") }
+            if let img = PlatformImage.load(contentsOf: url) { stageImage(img) } else { showToast("That image could not be read.") }
             return
         }
         guard let data = try? Data(contentsOf: url),
@@ -88,9 +87,9 @@ extension AppModel {
                             title: PGN.title(of: game), detail: detail, edit: .pgn(pgn ?? PGN.export(game))))
     }
 
-    func stageImage(_ image: NSImage) {
+    func stageImage(_ image: PlatformImage) {
         begin(PendingImport(status: .working("Reading board\u{2026}"), title: "Screenshot", edit: .screenshot(image)))
-        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+        guard let cg = image.cgImageValue else {
             fail("That image could not be read.")
             return
         }

@@ -6,6 +6,13 @@ struct ImportConfirmCard: View {
     @Environment(AppModel.self) private var app
     /// Width of the side panel, so the card centres on the board column.
     var inspectorWidth: CGFloat = 0
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var vSize
+    /// A phone on its side has little height: a smaller preview keeps the card on screen.
+    private var previewSide: CGFloat { vSize == .compact ? 170 : 280 }
+    #else
+    private let previewSide: CGFloat = 280
+    #endif
 
     var body: some View {
         if let pending = app.pendingImport {
@@ -28,7 +35,7 @@ struct ImportConfirmCard: View {
     private func card(_ p: PendingImport) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             preview(p)
-                .frame(width: 280, height: 280)
+                .frame(width: previewSide, height: previewSide)
                 .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 3) {
                 Text(p.title).font(.display(21)).foregroundStyle(Theme.ink).lineLimit(2)

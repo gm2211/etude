@@ -43,11 +43,19 @@ struct MiniBoard: View {
             .onTapGesture(coordinateSpace: .local) { loc in
                 if let sq = g.square(at: loc) { onTap?(sq) }
             }
+            #if os(macOS)
             .overlay {
                 if onSecondaryTap != nil {
                     RightClickCatcher { loc in if let sq = g.square(at: loc) { onSecondaryTap?(sq) } }
                 }
             }
+            #else
+            // Touch: a long press on a square stands in for the Mac's right-click.
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).sequenced(before: DragGesture(minimumDistance: 0))
+                .onEnded { value in
+                    if case .second(true, let drag?) = value, let sq = g.square(at: drag.location) { onSecondaryTap?(sq) }
+                }, isEnabled: onSecondaryTap != nil)
+            #endif
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 3))
@@ -55,6 +63,7 @@ struct MiniBoard: View {
     }
 }
 
+#if os(macOS)
 /// Reports right-clicks (and control-clicks) while letting every other event fall through to the view below.
 private struct RightClickCatcher: NSViewRepresentable {
     var onRightClick: (CGPoint) -> Void
@@ -77,3 +86,4 @@ private struct RightClickCatcher: NSViewRepresentable {
         private func report(_ event: NSEvent) { onRightClick?(convert(event.locationInWindow, from: nil)) }
     }
 }
+#endif

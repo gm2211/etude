@@ -50,7 +50,7 @@ struct InspectorView: View {
 
 /// Review depth, Review, the source-analysis toggle and the AI provider; review progress below while it runs.
 /// While a play session hides the evaluation, the review controls give way to a note.
-private struct PanelHeader: View {
+struct PanelHeader: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {

@@ -1,9 +1,15 @@
 import Foundation
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import AVFoundation
 import Observation
 import VoiceKit
+#if canImport(KokoroTTS)
 import KokoroTTS
+#endif
 
 /// The voices on this Mac: the installed system voices (re-scanned whenever the app becomes active, so a voice
 /// downloaded in System Settings shows up without a restart) and the on-demand Kokoro download.
@@ -15,6 +21,16 @@ final class VoiceLibrary {
         case notInstalled
         case working(KokoroInstallPhase)
         case installed(bytes: Int64)
+    }
+
+    /// The Kokoro voice is compiled in only where its sherpa-onnx libraries are linked (the Mac app). To offer it on
+    /// iOS, link the KokoroTTS package there (ios/project.yml) and drop ios/Etude/Kokoro/KokoroOff.swift.
+    static var kokoroSupported: Bool {
+        #if canImport(KokoroTTS)
+        true
+        #else
+        false
+        #endif
     }
 
     private(set) var systemVoices: [SystemVoiceInfo] = []
@@ -39,7 +55,12 @@ final class VoiceLibrary {
         KokoroRuntime.store.cleanLeftovers()      // a download the app quit during
         refreshKokoro()
         let nc = NotificationCenter.default
-        for name in [NSApplication.didBecomeActiveNotification, AVSpeechSynthesizer.availableVoicesDidChangeNotification] {
+        #if os(macOS)
+        let becameActive = NSApplication.didBecomeActiveNotification
+        #else
+        let becameActive = UIApplication.didBecomeActiveNotification
+        #endif
+        for name in [becameActive, AVSpeechSynthesizer.availableVoicesDidChangeNotification] {
             nc.addObserver(forName: name, object: nil, queue: .main) { _ in
                 Task { @MainActor in VoiceLibrary.shared.rescan() }
             }
@@ -118,8 +139,13 @@ final class VoiceLibrary {
     ]
 
     static func openSpokenContentSettings() {
+        #if os(macOS)
         for s in spokenContentURLs {
             if let url = URL(string: s), NSWorkspace.shared.open(url) { return }
         }
+        #else
+        // Apps can only open the Settings app itself; the voice list is under Accessibility > Spoken Content.
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        #endif
     }
 }

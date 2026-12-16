@@ -1,7 +1,10 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#endif
 import ChessCore
 
+#if os(macOS)
 /// Headless rendering of the video views to PNG, so they can be looked at without opening a window:
 ///
 ///     Etude --render-snapshots <dir>
@@ -148,6 +151,8 @@ enum SnapshotRunner {
     }
 }
 
+#endif
+
 extension AppModel {
     /// Snapshot renderer only: makes `video` the open video without starting it.
     func installForSnapshot(_ v: GameVideo?) { if video !== v { video = v } }
@@ -164,6 +169,21 @@ enum Fixture {
         model.review.loadCanned(path: path, entries: entries(game, path))
         model.review.video.inject(script(game, path))
     }
+
+    /// A finished "Ask AI" exchange about the position after 10. Nxb5.
+    static let askExchange: [AskMessage] = [
+        AskMessage(kind: .user, text: "Why is 10. Nxb5 so strong here?"),
+        AskMessage(kind: .assistant(unverified: []), text: """
+            White gives up the knight to rip open the **b-file and the a4\u{2013}e8 diagonal** while Black's king is still in the \
+            centre. After 10...cxb5 11. Bxb5+ Nbd7 12. O-O-O, every white piece joins the attack and Black's pieces on f8 and h8 \
+            never get into the game. The engine keeps White clearly better (about +4) after the sacrifice.
+            """),
+        AskMessage(kind: .user, text: "What should Black have played instead of 9...b5?"),
+        AskMessage(kind: .assistant(unverified: []), text: """
+            Developing with **9...Nbd7** was the safe choice: it covers b6 and f6 and prepares to castle. Black is worse but \
+            still in the game, at roughly +0.5 for White.
+            """),
+    ]
 
     /// White's eval (centipawns) after each ply, 0 = the start.
     private static let cp: [Int] = [20, 30, 25, 30, 20, 35, 30, 40, 55, 50, 45, 55, 45, 110, 100, 105, 95, 60, 480, 430, 440, 520,

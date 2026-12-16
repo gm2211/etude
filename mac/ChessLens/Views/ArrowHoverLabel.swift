@@ -1,11 +1,17 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+private typealias LabelFont = NSFont
+#else
+import UIKit
+private typealias LabelFont = UIFont
+#endif
 
 /// The small tooltip shown when the pointer rests on the target of an engine arrow (or its numbered ring).
 struct ArrowHoverLabel: View {
     let text: String
 
-    static let font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
+    private static let font = LabelFont.systemFont(ofSize: 11.5, weight: .medium)
     static let hPad: CGFloat = 8, vPad: CGFloat = 4
 
     /// The label's size, so the board can clamp it inside its edges.

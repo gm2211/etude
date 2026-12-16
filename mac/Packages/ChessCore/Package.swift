@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ChessCore",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "ChessCore", targets: ["ChessCore"])],
     targets: [
         .target(name: "ChessCore"),
