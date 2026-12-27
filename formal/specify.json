@@ -10,7 +10,7 @@
       "reviewedBy": "gm2211"
     }
   },
-  "policy": "incremental",
+  "policy": "strict",
   "testReports": [
     "reports/chesscore.xml",
     "reports/boardvision.xml",
@@ -25,6 +25,6 @@
     "required": true
   },
   "ratchet": {
-    "floor": "incremental"
+    "floor": "strict"
   }
 }
