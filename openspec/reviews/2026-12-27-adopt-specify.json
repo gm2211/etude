@@ -1,6 +1,6 @@
 {
   "base": "d6892785f29cc453d2760e74719d6d1c43664c2c",
-  "digest": "fa4968d64bab01db4dc97d31c73106b320fed6a7e5c52c87e267bb6815b7687e",
+  "digest": "f7cdbbeb5432b39d83d9dff643111dae65ce21eb162ad2e35420a9facdd254d5",
   "rows": [
     {
       "path": "eslint.config.mjs",
