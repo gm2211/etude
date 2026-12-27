@@ -42,13 +42,17 @@ jobs:
   formal:
     needs: tests
     if: always()
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.1
+    # contents: write lets the reusable workflow's separate records job (which runs no project code)
+    # push gate run records to refs/notes/specify-gate. The gate job itself stays read-only.
+    permissions:
+      contents: write
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.3
     with:
-      specify-ref: v0.14.1
+      specify-ref: v0.15.3
       test-reports-artifact: test-reports
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       pull-requests: write
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.14.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.3
