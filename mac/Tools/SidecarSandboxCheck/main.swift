@@ -40,6 +40,8 @@ func loopbackCheck(_ provider: String) async {
                     Task {
                         do {
                             let (d, r) = try await URLSession.shared.data(from: cb)
+                            // Lossy decoding is intended: invalid UTF-8 must not drop the text.
+                            // swiftlint:disable:next optional_data_string_conversion
                             say("PASS \(provider) loopback callback reachable: HTTP \((r as? HTTPURLResponse)?.statusCode ?? -1) \(String(decoding: d, as: UTF8.self))")
                         } catch { say("FAIL \(provider) loopback callback: \(error)") }
                     }

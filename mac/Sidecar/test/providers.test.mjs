@@ -31,7 +31,7 @@ function fakeGrok({ token = 'oauth-access', connected = false } = {}) {
   const g = {
     connected, token, calls: [], signInError: null, accessError: null,
     status: async () => ({ connected: g.connected, ...(g.connected ? { account: { label: 'me@x.ai' } } : {}) }),
-    signIn: async ({ onCode, signal }) => { g.calls.push('signIn'); await onCode({ verificationUrl: 'https://x.ai/device?c=ABCD-1234', userCode: 'ABCD-1234' }); if (g.signInError) throw g.signInError; g.connected = true; return { connected: true }; },
+    signIn: async ({ onCode }) => { g.calls.push('signIn'); await onCode({ verificationUrl: 'https://x.ai/device?c=ABCD-1234', userCode: 'ABCD-1234' }); if (g.signInError) throw g.signInError; g.connected = true; return { connected: true }; },
     disconnect: async () => { g.calls.push('disconnect'); g.connected = false; },
     accessToken: async (signal, o) => { g.calls.push(o?.rejected ? `rejected:${o.rejected}` : 'access'); if (g.accessError) throw g.accessError; if (!g.connected) throw new FakeGrokError('reconnect-required'); return o?.rejected ? 'refreshed-access' : g.token; },
     importTokens: async t => { g.calls.push(['import', t]); g.connected = true; g.imported = t; return { connected: true }; },
@@ -238,7 +238,7 @@ test('grok: a 401 before the first delta refreshes once and retries; after a del
 
 test('grok: model list goes through grok.run too', async () => {
   const grok = fakeGrok({ connected: true });
-  const { handle, out, fakes } = setup({ grok });
+  const { handle, fakes } = setup({ grok });
   await handle({ id: 1, type: 'status', provider: 'grok' });
   assert.deepEqual(fakes.grok.calls.list, ['oauth-access']);
   assert.deepEqual(grok.calls, ['access']);

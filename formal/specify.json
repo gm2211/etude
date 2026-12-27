@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "architecture": {
+    "required": true,
+    "tool": "ael",
+    "requireNegativeControl": true,
+    "allowCoverageRegression": false,
+    "waiver": {
+      "reason": "Swift (the macOS app and its SwiftPM packages) and shell build scripts are outside the languages AEL parses. Swift module boundaries are enforced by SwiftPM targets (ChessCore, BoardVision, VoiceKit and KokoroTTS cannot import the app) and by the ast-grep rules in lint/rules; shell scripts are checked by ShellCheck and lint/rules/script-fails-fast.yml.",
+      "reviewedBy": "gm2211"
+    }
+  },
+  "policy": "incremental",
+  "testReports": [
+    "reports/chesscore.xml",
+    "reports/boardvision.xml",
+    "reports/voicekit-swift-testing.xml",
+    "reports/kokorotts-swift-testing.xml",
+    "reports/byoscore.xml",
+    "reports/sidecar.xml",
+    "reports/repo.xml"
+  ],
+  "reviewRecords": "openspec/reviews",
+  "linters": {
+    "required": true
+  },
+  "ratchet": {
+    "floor": "incremental"
+  }
+}

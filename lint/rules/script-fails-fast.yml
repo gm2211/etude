@@ -1,0 +1,14 @@
+id: script-fails-fast
+language: Bash
+severity: error
+message: "Requirement 'Build scripts fail fast'."
+files:
+  - mac/scripts/*.sh
+rule:
+  # A script with no top-level `set -euo pipefail` (or `set -eu -o pipefail`). A `set` inside a
+  # function, subshell or heredoc does not count.
+  kind: program
+  not:
+    has:
+      kind: command
+      regex: ^set (-euo pipefail|-eu -o pipefail)$

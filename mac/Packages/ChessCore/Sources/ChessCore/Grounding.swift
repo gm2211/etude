@@ -12,6 +12,8 @@ public enum Grounding {
 
     // Piece moves (Nf3, Raxd1, Qh4+), pawn captures (exd5, bxa8=Q), castling, and numbered pawn pushes ("12. e4", "12...e5").
     // Bare squares ("the knight on f5") are not moves, so a pawn push only counts after a move number or with =Q/+/#.
+    // Compile-time constant regex.
+    // swiftlint:disable:next force_try
     private static let pattern = try! NSRegularExpression(pattern:
         #"(?<![A-Za-z0-9])(?:(\d{1,3})\s?(\.{3}|\u2026|\.)\s?)?("#
         + #"O-O(?:-O)?[+#]?(?![A-Za-z0-9-])|0-0(?:-0)?[+#]?(?![A-Za-z0-9-])"#

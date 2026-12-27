@@ -34,7 +34,11 @@ public enum EngineTool {
     only when the data doesn't already answer your question. Your final answer must not contain the tag.
     """
 
+    // Compile-time constant regex.
+    // swiftlint:disable:next force_try
     private static let tagPattern = try! NSRegularExpression(pattern: #"<engine\b([^<>]*?)/?>"#, options: [.caseInsensitive])
+    // Compile-time constant regex.
+    // swiftlint:disable:next force_try
     private static let attrPattern = try! NSRegularExpression(pattern: #"(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)')"#)
 
     /// Engine requests in a model reply, in order. Empty when the reply is a final answer.

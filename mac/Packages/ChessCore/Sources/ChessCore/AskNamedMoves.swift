@@ -12,8 +12,12 @@ extension AskPrompt {
         public init(piece: PieceType, square: Square) { self.piece = piece; self.square = square }
     }
 
+    // Compile-time constant regex.
+    // swiftlint:disable:next force_try
     private static let sanNamed = try! NSRegularExpression(
         pattern: #"(?<![A-Za-z0-9])([KQRBN])[a-h]?[1-8]?x?([a-h][1-8])(?![A-Za-z0-9])"#)
+    // Compile-time constant regex.
+    // swiftlint:disable:next force_try
     private static let spokenNamed = try! NSRegularExpression(
         pattern: #"(?<![A-Za-z])(king|queen|rook|bishop|knight|night)[\s-]+(?:(?:to|takes|captures|at)\s+)?([a-h])[\s-]?([1-8]|one|two|three|four|five|six|seven|eight)(?![A-Za-z0-9])"#,
         options: [.caseInsensitive])

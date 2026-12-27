@@ -264,4 +264,3 @@ struct OutroCard: View {
         .background(.white.opacity(0.13), in: Capsule())
     }
 }
-

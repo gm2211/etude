@@ -161,7 +161,7 @@ final class AITimeoutTests: XCTestCase {
     func testUpstreamErrorPropagates() async {
         struct Boom: Error {}
         let s = AsyncThrowingStream<String, Error> { $0.finish(throwing: Boom()) }
-        do { _ = try await collect(withInactivityTimeout(s, inactivity: .seconds(1))); XCTFail() }
+        do { _ = try await collect(withInactivityTimeout(s, inactivity: .seconds(1))); XCTFail("expected a timeout") }
         catch is Boom {} catch { XCTFail("\(error)") }
     }
 
@@ -170,7 +170,7 @@ final class AITimeoutTests: XCTestCase {
         XCTAssertEqual(v, 7)
         do {
             _ = try await withTimeout(.milliseconds(50)) { () -> Int in try await Task.sleep(for: .seconds(10)); return 1 }
-            XCTFail()
+            XCTFail("expected a timeout")
         } catch let e as AITimedOut { XCTAssertEqual(e.kind, .overall) } catch { XCTFail("\(error)") }
     }
 

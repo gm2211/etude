@@ -104,7 +104,7 @@ final class LessonPlayer {
         narrator.stop()
     }
 
-    func togglePlay() { isPlaying ? pause() : play() }
+    func togglePlay() { if isPlaying { pause() } else { play() } }
 
     func next() { guard canGoForward else { return }; go(to: index + 1) }
     func previous() {

@@ -122,6 +122,8 @@ public enum EngineVerdict {
 
 /// Catches answers that contradict the engine's verdict (a cheap pattern check, not a judge of the whole text).
 public enum AnswerCheck {
+    // Only called with literal patterns.
+    // swiftlint:disable:next force_try
     private static func rx(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p, options: [.caseInsensitive]) }
 
     private static let equalClaims = [
@@ -165,7 +167,7 @@ public enum AnswerCheck {
                 let sn = sentence as NSString
                 let r = NSRange(location: 0, length: sn.length)
                 if loserBetter.contains(where: { $0.firstMatch(in: sentence, range: r) != nil }),
-                   !sentence.lowercased().contains("\(w) is") , !sentence.lowercased().contains("not \(l)") {
+                   !sentence.lowercased().contains("\(w) is"), !sentence.lowercased().contains("not \(l)") {
                     return verdict
                 }
             }

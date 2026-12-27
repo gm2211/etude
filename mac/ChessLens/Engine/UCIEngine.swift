@@ -129,6 +129,8 @@ actor UCIEngine {
         p.standardError = errPipe
         errPipe.fileHandleForReading.readabilityHandler = { h in
             let d = h.availableData
+            // Lossy decoding is intended: invalid UTF-8 must not drop the text.
+            // swiftlint:disable:next optional_data_string_conversion
             if !d.isEmpty { engineLog.error("stderr: \(String(decoding: d, as: UTF8.self), privacy: .public)") }
         }
         p.terminationHandler = { [weak self] proc in
@@ -356,6 +358,8 @@ private final class LineBuffer: @unchecked Sendable {
         while let nl = pending.firstIndex(of: 0x0A) {
             var line = pending[pending.startIndex..<nl]
             if line.last == 0x0D { line = line.dropLast() }
+            // Lossy decoding is intended: invalid UTF-8 must not drop the text.
+            // swiftlint:disable:next optional_data_string_conversion
             lines.append(String(decoding: line, as: UTF8.self))
             pending.removeSubrange(pending.startIndex...nl)
         }

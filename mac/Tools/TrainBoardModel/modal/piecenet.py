@@ -9,8 +9,8 @@ import struct
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 CHANNELS = [3, 48, 96, 128, 192]
 FLAT = 4 * 4 * 192
@@ -30,7 +30,7 @@ class PieceNet(nn.Module):
 
     def reset_parameters(self):
         # He normal weights, zero biases: same as the Swift trainer.
-        for m in list(self.convs) + [self.fc1, self.fc2]:
+        for m in [*list(self.convs), self.fc1, self.fc2]:
             nn.init.kaiming_normal_(m.weight, mode="fan_in", nonlinearity="relu")
             nn.init.zeros_(m.bias)
 
@@ -60,7 +60,7 @@ def expected_sizes():
     sizes = []
     for i in range(4):
         sizes += [9 * CHANNELS[i] * CHANNELS[i + 1], CHANNELS[i + 1]]
-    return sizes + [FLAT * HIDDEN, HIDDEN, HIDDEN * CLASSES, CLASSES]
+    return [*sizes, FLAT * HIDDEN, HIDDEN, HIDDEN * CLASSES, CLASSES]
 
 
 def write_pnet(model: PieceNet) -> bytes:

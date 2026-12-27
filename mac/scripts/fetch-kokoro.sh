@@ -23,7 +23,8 @@ SAFE_RUN="${SAFE_RUN:-$HOME/.claude/bin/safe-run.sh}"
 mkdir -p "$DL"
 
 fetch() { # url sha256
-  local file="$DL/$(basename "$1")"
+  local file
+  file="$DL/$(basename "$1")"
   if [ -f "$file" ] && [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$2" ]; then return; fi
   rm -f "$file"
   echo "Downloading $1"

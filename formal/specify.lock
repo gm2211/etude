@@ -1,0 +1,1011 @@
+{
+  "version": 2,
+  "requirements": {
+    "ai-sidecar/BYOS adapters sign in and stream through the shared core": {
+      "waived": "vendored from gm2211/byos, where its own conformance vectors run; here covered through the sidecar tests"
+    },
+    "ai-sidecar/BYOS Swift core matches the shared protocol vectors": {
+      "waived": "vendored; checked against the shared BYOS conformance vectors"
+    },
+    "ai-sidecar/Credentials stay in the sidecar": {
+      "waived": "credential flow over I/O boundaries; covered by sidecar tests with fake providers and a Keychain lint rule"
+    },
+    "ai-sidecar/Sidecar stdout carries only protocol frames": {
+      "waived": "protocol handler over stdio; covered by handler tests and an ESLint rule"
+    },
+    "app-shell/The last game restores on launch": {
+      "waived": "persistence round-trips covered by unit tests on the saved PGN and explored signature"
+    },
+    "board-vision/Screenshot import reads the position": {
+      "waived": "a learned classifier; checked against rendered and real screenshots and a parity fixture"
+    },
+    "board-vision/Training data and the shipped model stay in parity": {
+      "waived": "numeric parity is checked against a fixture exported by the training code"
+    },
+    "chess-rules/Engine arrows never overlap": {
+      "waived": "pure geometry covered by unit tests"
+    },
+    "chess-rules/Game links are recognised": {
+      "waived": "finite URL classification; covered by table tests"
+    },
+    "chess-rules/Legal moves follow the rules of chess": {
+      "waived": "exhaustive perft node counts against published reference values check move generation; a model would duplicate the rules"
+    },
+    "chess-rules/Line navigation keeps the shown line": {
+      "waived": "tree navigation is covered by unit tests over concrete trees"
+    },
+    "chess-rules/PGN import and export round-trip": {
+      "waived": "parser behaviour over text; covered by round-trip and malformed-input tests"
+    },
+    "chess-rules/Play mode ends games by the rules": {
+      "waived": "finite rule checks over concrete positions"
+    },
+    "engine-analysis/Analysis pauses when the Mac is hot or the window is hidden": {
+      "waived": "small boolean gates covered by unit tests"
+    },
+    "engine-analysis/Revisiting a position resumes its time budget": {
+      "links": [
+        {
+          "link": "quint formal/models/EngineBudget.qnt boundedSpend invariant tlc main=Ledger",
+          "expect": "holds",
+          "definition": "file:f5d4d7f1a1359ba0"
+        },
+        {
+          "link": "quint formal/models/EngineBudget.qnt boundedSpend invariant tlc main=LedgerUnguarded",
+          "expect": "fails",
+          "definition": "file:f5d4d7f1a1359ba0"
+        },
+        {
+          "link": "quint formal/models/EngineBudget.qnt budgetSticky invariant tlc main=Ledger",
+          "expect": "holds",
+          "definition": "file:f5d4d7f1a1359ba0"
+        },
+        {
+          "link": "quint formal/models/EngineBudget.qnt budgetSticky invariant tlc main=LedgerBefore",
+          "expect": "fails",
+          "definition": "file:f5d4d7f1a1359ba0"
+        }
+      ]
+    },
+    "engine-analysis/Snapshots never mix search depths": {
+      "links": [
+        {
+          "link": "quint formal/models/SnapshotAccumulator.qnt snapshotInvariant invariant tlc main=Accumulator",
+          "expect": "holds",
+          "definition": "file:62a22811d80c9322"
+        },
+        {
+          "link": "quint formal/models/SnapshotAccumulator.qnt snapshotInvariant invariant tlc main=AccumulatorBefore",
+          "expect": "fails",
+          "definition": "file:62a22811d80c9322"
+        }
+      ]
+    },
+    "engine-analysis/Stockfish runs as a sandboxed helper": {
+      "waived": "process I/O; the parser is unit tested and the drain path is exercised by mac/scripts/check-play-engine.sh"
+    },
+    "game-review/AI commentary is grounded in engine lines": {
+      "waived": "text grounding over concrete answers; covered by unit tests"
+    },
+    "game-review/Ask answers never contradict the engine verdict": {
+      "waived": "pattern checks over concrete answers; covered by the regression cases from the bug report"
+    },
+    "game-review/Critical moments come from the engine evaluation": {
+      "waived": "classification over concrete games; covered by unit tests with known games"
+    },
+    "game-review/Stalled AI streams time out": {
+      "waived": "timing behaviour covered by deterministic clock tests"
+    },
+    "lessons/Game videos keep spoken moves legal": {
+      "waived": "script transforms over concrete games; covered by unit tests"
+    },
+    "lessons/Lessons follow the game": {
+      "waived": "ordering over concrete lessons; covered by unit tests"
+    },
+    "repository/Browser version runs the bundled Stockfish": {
+      "waived": "an upstream engine build exercised end to end"
+    },
+    "repository/Lint rules enforce project properties": {
+      "waived": "lint configuration; ast-grep rules are checked by ast-grep test in CI, the ESLint rule by a fixture test"
+    },
+    "repository/Re-vendoring BYOS needs an exact commit": {
+      "waived": "argument validation covered by tests that run the script"
+    },
+    "repository/Repository settings are declared in Terraform": {
+      "waived": "declarative configuration checked by a test over the file"
+    },
+    "repository/Verification tools are pinned and found from the links": {
+      "waived": "tooling scripts checked by tests that run them"
+    },
+    "voice/Kokoro download is verified before it is installed": {
+      "waived": "file-system effects covered by install tests in temporary directories"
+    },
+    "voice/Kokoro narration speaks sentence by sentence": {
+      "waived": "text splitting covered by unit tests; synthesis is checked by mac/scripts/check-kokoro.sh"
+    },
+    "voice/Narration uses the best installed English voice": {
+      "waived": "ranking over concrete voice lists; covered by unit tests"
+    }
+  },
+  "review": {
+    "ai-sidecar/BYOS adapters sign in and stream through the shared core": {
+      "intent": "ff16f591c259bc4a",
+      "tests": [
+        "claude (subscription): a busy loopback port falls back to the paste flow, then submitCode finishes",
+        "grok: a 401 before the first delta refreshes once and retries; after a delta it does not",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "status when signed out has no models and makes no model call",
+        "streaming adapters forward their own deltas without replay"
+      ],
+      "bindings": [
+        "Implementation mac/Sidecar/byos/byos-chatgpt-local/src/errors.ts",
+        "Implementation mac/Sidecar/byos/byos-chatgpt-local/src/http.ts",
+        "Implementation mac/Sidecar/byos/byos-chatgpt-local/src/index.ts",
+        "Implementation mac/Sidecar/byos/byos-chatgpt-local/src/oauth.ts",
+        "Implementation mac/Sidecar/byos/byos-chatgpt-local/src/storage.ts",
+        "Implementation mac/Sidecar/byos/byos-claude-local/src/errors.ts",
+        "Implementation mac/Sidecar/byos/byos-claude-local/src/index.ts",
+        "Implementation mac/Sidecar/byos/byos-claude-local/src/oauth.ts",
+        "Implementation mac/Sidecar/byos/byos-claude-local/src/storage.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/chatgpt-responses.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/claude-oauth.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/claude-request.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/codex-client.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/credential-mode.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/credential-vault.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/effort.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/index.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/link-health.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/model-catalog.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/model-names.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/provider-busy.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/provider.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/refresh-lock.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/repetition.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/request-pacer.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/sign-in-choice.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/storage.ts",
+        "Implementation mac/Sidecar/byos/byos-core/src/xai-oauth.ts",
+        "Implementation mac/Sidecar/byos/byos-grok-local/src/device.ts",
+        "Implementation mac/Sidecar/byos/byos-grok-local/src/errors.ts",
+        "Implementation mac/Sidecar/byos/byos-grok-local/src/index.ts",
+        "Implementation mac/Sidecar/byos/byos-grok-local/src/storage.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/catalog.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/chat.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/claude-sign-in.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/claude.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/endpoints.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/gemini.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/grok-sign-in.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/huggingface-sign-in.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/index.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/on-device.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/openrouter-sign-in.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/order.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/providers.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/sse.ts",
+        "Implementation mac/Sidecar/byos/byos-providers/src/xai-responses.ts"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ai-sidecar/BYOS Swift core matches the shared protocol vectors": {
+      "intent": "acaa0f1b6895af3c",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testARedirectIsRefusedAndNothingIsSentOn",
+        "testConcurrentRefreshesShareOneRequest",
+        "testPKCEAndAuthorizeURLMatch",
+        "testTheKeyTravelsOnlyInTheHeader",
+        "testTokenRequestsMatch"
+      ],
+      "bindings": [
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ChatGPTOAuth.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ChatGPTResponses.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ClaudeOAuth.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ClaudeRequest.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/CodexOAuth.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/CredentialMode.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/GeminiAPI.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/GeminiClient.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/LinkHealth.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ModelNames.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/ProviderBusy.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/RepetitionTrim.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/RequestPacer.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/SignInChoice.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/SignInMethod.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/TokenStore.swift",
+        "Implementation mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/XAIOAuth.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ai-sidecar/Credentials stay in the sidecar": {
+      "intent": "af6f2e632dbd32e4",
+      "tests": [
+        "claudeAPI: a rejected key is not stored and its text is redacted",
+        "claudeAPI: key validated against the provider, stored in the vault only, never echoed",
+        "grok: legacy vault OAuth tokens migrate once into grok-local and are deleted",
+        "publicError redacts secrets and maps statuses",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/LLM/AIHub.swift",
+        "Implementation mac/ChessLens/LLM/AIProvidersView.swift",
+        "Implementation mac/ChessLens/LLM/AppleIntelligence.swift",
+        "Implementation mac/ChessLens/LLM/LLMSidecar.swift",
+        "Implementation mac/ChessLens/Resources/Sidecar.entitlements",
+        "Implementation mac/ChessLens/Views/AIProviderChip.swift",
+        "Implementation mac/Sidecar/build.mjs",
+        "Implementation mac/Sidecar/src/keyring-shim.mjs",
+        "Implementation mac/Sidecar/src/providers.mjs",
+        "Implementation mac/Tools/SidecarSandboxCheck/main.swift",
+        "Implementation mac/scripts/build-sidecar.sh",
+        "Implementation mac/scripts/check-sidecar-sandbox.sh",
+        "Implementation mac/scripts/embed-sidecar.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ai-sidecar/Sidecar stdout carries only protocol frames": {
+      "intent": "31da96c74fdc3df3",
+      "tests": [
+        "a new signIn supersedes one still waiting",
+        "bad requests are rejected",
+        "cancel aborts an in-flight complete",
+        "errors never leak raw exception text",
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation mac/Sidecar/src/errors.mjs",
+        "Implementation mac/Sidecar/src/main.mjs",
+        "Implementation mac/Sidecar/src/server.mjs"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "app-shell/The last game restores on launch": {
+      "intent": "d07275a1ca203ab5",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testExploredSignatureSurvivesPGNRoundTrip",
+        "testImportedNodesAreNotExplored",
+        "testOldSaveWithoutExploredDecodesWithDefault",
+        "testRoundTrip"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/ChessLens.entitlements",
+        "Implementation mac/ChessLens/ChessLensApp.swift",
+        "Implementation mac/ChessLens/Info.plist",
+        "Implementation mac/ChessLens/Model/AppModel.swift",
+        "Implementation mac/ChessLens/Snapshots/SimulationMode.swift",
+        "Implementation mac/ChessLens/Snapshots/SnapshotMode.swift",
+        "Implementation mac/ChessLens/Views/ContentView.swift",
+        "Implementation mac/ChessLens/Views/Theme.swift",
+        "Implementation mac/scripts/build-app.sh",
+        "Implementation mac/scripts/gen-appicon.sh",
+        "Implementation mac/scripts/render-snapshots.sh",
+        "Implementation mac/scripts/shots.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "board-vision/Screenshot import reads the position": {
+      "intent": "5671d718b6735f3e",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testPieceNetParity",
+        "testRealFlippedEndgameScreenshot",
+        "testRejectsImageWithoutBoard",
+        "testSyntheticFlippedNoLabels",
+        "testSyntheticWhiteAtBottomWithLabels"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Model/AppModel+Drop.swift",
+        "Implementation mac/ChessLens/Model/ImportModel.swift",
+        "Implementation mac/ChessLens/Model/PendingImport.swift",
+        "Implementation mac/ChessLens/Views/ImportConfirmCard.swift",
+        "Implementation mac/ChessLens/Views/ImportSheet.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/BoardLocator.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/BoardVision.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/LastMoveDetector.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/OrientationDetector.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/PieceNet.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/PositionValidator.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/RasterImage.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/RecognitionPipeline.swift",
+        "Implementation mac/Packages/BoardVision/Sources/BoardVision/SquareClassifier.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "board-vision/Training data and the shipped model stay in parity": {
+      "intent": "099e12ce789edad1",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testPieceNetParity"
+      ],
+      "bindings": [
+        "Implementation mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/Parity/parity.u8",
+        "Implementation mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/Parity/parity_probs.f32",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/Dataset.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/Dump.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/MemoryGuard.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/PieceLibrary.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/SampleRenderer.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/SetSheet.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/Themes.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/Trainer.swift",
+        "Implementation mac/Tools/TrainBoardModel/Sources/TrainBoardModel/main.swift",
+        "Implementation mac/Tools/TrainBoardModel/modal/piecenet.py",
+        "Implementation mac/Tools/TrainBoardModel/modal/train_sweep.py",
+        "Implementation mac/scripts/gen-assets.py"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/Engine arrows never overlap": {
+      "intent": "68c79eafe43fa3c2",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testCollinearSameOriginKeepsBestAndMarksOther",
+        "testKnightShapeIsLShaped",
+        "testSharedTargetKeepsOnlyBest"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Views/ArrowHoverLabel.swift",
+        "Implementation mac/ChessLens/Views/ArrowPainter.swift",
+        "Implementation mac/ChessLens/Views/EvalBar.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/ArrowGeometry.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/Game links are recognised": {
+      "intent": "218fa8afc8575c52",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testChessCom",
+        "testDecodeRejectsGarbage",
+        "testLichessGame",
+        "testLichessNonGamePagesAreGeneric",
+        "testMalformedAndIllegal"
+      ],
+      "bindings": [
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/ChessComGame.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/GameLink.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/Legal moves follow the rules of chess": {
+      "intent": "e12254caf4d992f2",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testCannotCastleThroughCheck",
+        "testFENRoundTrip",
+        "testInvalidFEN",
+        "testKiwipete",
+        "testPosition6"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Model/PieceLayout.swift",
+        "Implementation mac/ChessLens/Views/BoardView.swift",
+        "Implementation mac/ChessLens/Views/MiniBoard.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/PieceMotion.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/Position.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/SAN.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/Types.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/Line navigation keeps the shown line": {
+      "intent": "1816cf24563de55c",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testClearSideLinesKeepsMainLineAndRemaps",
+        "testDisplayLineFollowsTipAndFallsBackToMainline",
+        "testLocateMovesSurvivesDelete",
+        "testSiblingCyclingWraps"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Views/InspectorPanel.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/LineNavigation.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/PGN import and export round-trip": {
+      "intent": "960e744e89f5b662",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testIllegalMoveReportsIssue",
+        "testLichessEvalCommentsParse",
+        "testMultipleGames",
+        "testOperaRoundTrip",
+        "testVariationsAndNAGs"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Views/MoveListView.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/Game.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/PGN.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "chess-rules/Play mode ends games by the rules": {
+      "intent": "a25d5196dc9f42fa",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testCheckmateAndStalemate",
+        "testEngineHistoryStartsAtLastIrreversibleMove",
+        "testInsufficientAndFiftyMove",
+        "testStaleNodeIdsAreSafe",
+        "testThreefoldRepetition"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Model/AppModel+Play.swift",
+        "Implementation mac/ChessLens/Model/PlaySession.swift",
+        "Implementation mac/ChessLens/Views/PlayViews.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/PlayRules.swift",
+        "Implementation mac/Tools/PlayEngineCheck/main.swift",
+        "Implementation mac/scripts/check-play-engine.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "engine-analysis/Analysis pauses when the Mac is hot or the window is hidden": {
+      "intent": "20c34d64bc05f179",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testActivityGate",
+        "testContinueOverridesUntilConditionClears",
+        "testOldSettingsMigrate",
+        "testPausesWhenHotOrLowPower",
+        "testResumesWhenCleared",
+        "testRoundTrip"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Engine/EngineSettings.swift",
+        "Implementation mac/ChessLens/Views/EngineSettingsView.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/EngineConfig.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "engine-analysis/Revisiting a position resumes its time budget": {
+      "intent": "35ae17012c86d63f",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testChangingBudgetAppliesToSpentTime",
+        "testKeepThinkingGrantsAnotherPeriod",
+        "testRemainingAndExhaustion",
+        "testReplaysQuintTracesThroughEngineBudgetLedger",
+        "testTimeCountsAcrossRevisits",
+        "testUnlimited"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Engine/EngineController.swift",
+        "Implementation mac/ChessLens/Views/EngineStrip.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/EngineBudget.swift"
+      ],
+      "bounds": [],
+      "models": [
+        "formal/models/EngineBudget.qnt f5d4d7f1a1359ba0183893d83ef2292a370be87b355dd8cc2ce152f6c127328d"
+      ]
+    },
+    "engine-analysis/Snapshots never mix search depths": {
+      "intent": "d9aa8043e73287e8",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testEmitsOncePerDepthWithAllPVs",
+        "testForwardJumpStartsNewDepthAndRepeatsAreIgnored",
+        "testIgnoresPrimaryBoundLines",
+        "testLearnsWhenEngineSendsFewerThanExpected",
+        "testParseInfoMateAndBounds",
+        "testReplaysQuintTracesThroughSnapshotAccumulator"
+      ],
+      "bindings": [
+        "Caller mac/ChessLens/Engine/EngineController.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/SnapshotAccumulator.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/UCI.swift",
+        "Test-source mac/Packages/ChessCore/Tests/ChessCoreTests/SnapshotAccumulatorTests.swift"
+      ],
+      "bounds": [],
+      "models": [
+        "formal/models/SnapshotAccumulator.qnt 62a22811d80c9322330d32edc0a4ec51df0dbe69f7a70ac9db83109817578854"
+      ]
+    },
+    "engine-analysis/Stockfish runs as a sandboxed helper": {
+      "intent": "7aba1a177c49afa7",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testBestMove",
+        "testIgnoresNonSearchLines",
+        "testParseInfoCp"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Engine/UCIEngine.swift",
+        "Implementation mac/ChessLens/Resources/Stockfish.entitlements",
+        "Implementation mac/scripts/build-stockfish.sh",
+        "Implementation mac/scripts/embed-stockfish.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "game-review/AI commentary is grounded in engine lines": {
+      "intent": "f584140b943d3288",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testCitations",
+        "testFullPrompt",
+        "testGameLessonGrounded",
+        "testMomentLessonPlainFallback",
+        "testPromptContents",
+        "testUnsupportedAndPrune"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/LLM/AICommentary.swift",
+        "Implementation mac/ChessLens/LLM/AISummary.swift",
+        "Implementation mac/ChessLens/Views/AIFailureView.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/AIResponses.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/CoachPrompt.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/Grounding.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/SummaryPrompt.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "game-review/Ask answers never contradict the engine verdict": {
+      "intent": "14b07dac70976cbc",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testConsistentAnswersPass",
+        "testContradictionsFromTheBugReport",
+        "testCorrectiveNote",
+        "testHistoryTruncation",
+        "testIllegalNamedMoveGetsHelpfulNote",
+        "testParseRequests",
+        "testResolve"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/LLM/AIEngineTool.swift",
+        "Implementation mac/ChessLens/LLM/AskAI.swift",
+        "Implementation mac/ChessLens/Model/AppModel+Ask.swift",
+        "Implementation mac/ChessLens/Views/AskPanel.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/AskGrounding.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/AskNamedMoves.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/AskPrompt.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/EngineTool.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "game-review/Critical moments come from the engine evaluation": {
+      "intent": "22a72a035c5d4be4",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testBands",
+        "testDefendedEvenTradeIsNotHanging",
+        "testExchangeWonBackIsNoSacrifice",
+        "testFork",
+        "testHangingPiece",
+        "testPhaseReport",
+        "testPickOrderMergeAndBothSides"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Model/ReviewModel.swift",
+        "Implementation mac/ChessLens/Views/ClassBadge.swift",
+        "Implementation mac/ChessLens/Views/MomentAnnotation.swift",
+        "Implementation mac/ChessLens/Views/ReviewLines.swift",
+        "Implementation mac/ChessLens/Views/ReviewSummary.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/BetterMove.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/LineTags.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/MomentPicker.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/MoveFeatures.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/Phases.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "game-review/Stalled AI streams time out": {
+      "intent": "f6de24aa4893eac4",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testMidStreamStallFailsEvenAfterALongFirstChunkWindow",
+        "testOverallCapStopsATrickle",
+        "testRestartKeepsSucceededNotes",
+        "testSilentStreamTimesOutAndCancelsUpstream",
+        "testSlowButSteadyStreamIsNotInactive"
+      ],
+      "bindings": [
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/AITimeout.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "lessons/Game videos keep spoken moves legal": {
+      "intent": "d8d6f7cdf814b89a",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testErrorSceneFollowsTheVideoOrder",
+        "testExcursionTruncatesAtIllegalMoveAndUsesUCI",
+        "testGroundingKeepsScriptMovesAndSpokenMoves",
+        "testIntroOutroAndQuickSegment",
+        "testScriptWriterOnOperaGameIsFixedPoint",
+        "testWhatIfOrderAndChapters"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/LLM/AIVideoScript.swift",
+        "Implementation mac/ChessLens/Model/AppModel+Video.swift",
+        "Implementation mac/ChessLens/Model/GameVideo.swift",
+        "Implementation mac/ChessLens/Model/VideoPlan.swift",
+        "Implementation mac/ChessLens/Views/VideoCaption.swift",
+        "Implementation mac/ChessLens/Views/VideoCard.swift",
+        "Implementation mac/ChessLens/Views/VideoOverlay.swift",
+        "Implementation mac/ChessLens/Views/VideoPlayerBar.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/SceneWriter.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/ScriptPrompt.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/ScriptWriter.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/VideoCues.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/VideoScript.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "lessons/Lessons follow the game": {
+      "intent": "e0bb623befc7920d",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "testConceptsFollowTheGame",
+        "testEmptyLessonAndUngroundedSteps",
+        "testFallbackFromMoments",
+        "testGroundedBeatsOrderPruneAndDrop",
+        "testOrderTiesIntroOutro",
+        "testTurningPointNotDuplicatedAndIdenticalDeduped"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Model/AppModel+Lesson.swift",
+        "Implementation mac/ChessLens/Model/LessonPlayer.swift",
+        "Implementation mac/ChessLens/Views/LessonPlayerBar.swift",
+        "Implementation mac/ChessLens/Views/NarrationViews.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/BeatScript.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/LessonPlaylist.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/LessonStory.swift",
+        "Implementation mac/Packages/ChessCore/Sources/ChessCore/StoryBeats.swift"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "repository/Browser version runs the bundled Stockfish": {
+      "intent": "b8c6ca0169e49e73",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "the bundled Stockfish answers uci, isready and a fixed-depth search",
+        "web/index.html starts the engine from the bundled single-threaded build"
+      ],
+      "bindings": [
+        "Implementation tests/repo/web-engine.test.mjs",
+        "Implementation web/engine/stockfish-18-lite-single.js",
+        "Implementation web/index.html"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "repository/Lint rules enforce project properties": {
+      "intent": "f73b358e39bce95f",
+      "tests": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation eslint.config.mjs",
+        "Implementation lint/fixtures/sidecar-stdout/bad.mjs",
+        "Implementation lint/fixtures/sidecar-stdout/good.mjs",
+        "Implementation lint/test-eslint-rules.mjs",
+        "Implementation scripts/lint.sh",
+        "Implementation tests/repo/lint-rules.test.mjs"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "repository/Re-vendoring BYOS needs an exact commit": {
+      "intent": "4d8daf00fa29146e",
+      "tests": [
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "sync-byos refuses a URL as the source",
+        "sync-byos refuses a branch name",
+        "sync-byos refuses an abbreviated commit"
+      ],
+      "bindings": [
+        "Implementation scripts/sync-byos.mjs",
+        "Implementation tests/repo/sync-byos.test.mjs"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "repository/Repository settings are declared in Terraform": {
+      "intent": "5dcf3e8ae5bd2a83",
+      "tests": [
+        "infra declares the etude repository as public with squash-only merges",
+        "infra keeps the GitHub token out of the configuration",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation infra/main.tf",
+        "Implementation tests/repo/infra.test.mjs"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "repository/Verification tools are pinned and found from the links": {
+      "intent": "8f995a6235339e75",
+      "tests": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation formal/install-tools.sh",
+        "Implementation openspec/config.yaml",
+        "Implementation scripts/test.sh",
+        "Implementation tests/repo/specify-tooling.test.mjs"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "voice/Kokoro download is verified before it is installed": {
+      "intent": "8686b2def30fa169",
+      "tests": [
+        "archiveMissingAFileIsRejected",
+        "cancellingStopsTheInstall",
+        "checksumMismatchInstallsNothing",
+        "installsOnlyTheNeededFiles",
+        "leftoversAreCleaned",
+        "pinnedAssetMatchesFetchScript",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation mac/Packages/VoiceKit/Sources/VoiceKit/KokoroInstaller.swift",
+        "Implementation mac/Packages/VoiceKit/Sources/VoiceKit/KokoroStore.swift",
+        "Implementation mac/Packages/VoiceKit/Sources/voice-install/main.swift",
+        "Implementation mac/Tools/VoiceInstallSandboxCheck/main.swift",
+        "Implementation mac/scripts/check-voice-install-sandbox.sh",
+        "Implementation mac/scripts/fetch-kokoro.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "voice/Kokoro narration speaks sentence by sentence": {
+      "intent": "ddcc573e40dbdb60",
+      "tests": [
+        "cutsLongFirstSentenceAtClause",
+        "gluesShortFragments",
+        "keepsTextWithoutPunctuation",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml",
+        "splitsSentences"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Narration/KokoroNarrator.swift",
+        "Implementation mac/Packages/KokoroTTS/Sources/CSherpaOnnx/include/module.modulemap",
+        "Implementation mac/Packages/KokoroTTS/Sources/CSherpaOnnx/include/sherpa-onnx-c-api.h",
+        "Implementation mac/Packages/KokoroTTS/Sources/CSherpaOnnx/shim.c",
+        "Implementation mac/Packages/KokoroTTS/Sources/KokoroTTS/KokoroEngine.swift",
+        "Implementation mac/Packages/KokoroTTS/Sources/KokoroTTS/KokoroVoice.swift",
+        "Implementation mac/Packages/KokoroTTS/Sources/KokoroTTS/SentenceSplitter.swift",
+        "Implementation mac/Packages/KokoroTTS/Sources/KokoroTTS/WAV.swift",
+        "Implementation mac/Packages/KokoroTTS/Sources/kokoro-check/main.swift",
+        "Implementation mac/scripts/check-kokoro.sh"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "voice/Narration uses the best installed English voice": {
+      "intent": "c4f73e6660fc0ad5",
+      "tests": [
+        "groupsByQualityPremiumFirst",
+        "onlyEnglishNarrationVoices",
+        "prefersTheUsersEnglishThenUSThenAva",
+        "premiumBeatsEnhancedBeatsStandard",
+        "report: reports/boardvision.xml",
+        "report: reports/byoscore.xml",
+        "report: reports/chesscore.xml",
+        "report: reports/kokorotts-swift-testing.xml",
+        "report: reports/repo.xml",
+        "report: reports/sidecar.xml",
+        "report: reports/voicekit-swift-testing.xml"
+      ],
+      "bindings": [
+        "Implementation mac/ChessLens/Narration/Narrator.swift",
+        "Implementation mac/ChessLens/Narration/SystemNarrator.swift",
+        "Implementation mac/ChessLens/Narration/VoiceLibrary.swift",
+        "Implementation mac/Packages/VoiceKit/Sources/VoiceKit/SystemVoicePicker.swift"
+      ],
+      "bounds": [],
+      "models": []
+    }
+  }
+}

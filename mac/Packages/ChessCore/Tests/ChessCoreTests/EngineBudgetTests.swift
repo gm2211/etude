@@ -70,7 +70,7 @@ final class EngineBudgetTests: XCTestCase {
     }
 
     func testOldSettingsDecodeWithDefaultBudget() throws {
-        let json = #"{"lines":3,"threads":6,"hash":256,"pauseWhenHot":true}"#.data(using: .utf8)!
+        let json = Data(#"{"lines":3,"threads":6,"hash":256,"pauseWhenHot":true}"#.utf8)
         let c = try JSONDecoder().decode(EngineConfig.self, from: json)
         XCTAssertEqual(c.budgetSeconds, 30)
         XCTAssertEqual(EngineConfig.budgetLabel(300), "5 min")

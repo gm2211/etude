@@ -368,10 +368,10 @@ struct ScreenshotConfirmView: View {
 struct PositionEditor: View {
     @Environment(AppModel.self) private var app
     @Binding var draft: ScreenshotDraft
-    var image: NSImage? = nil
+    var image: NSImage?
     let close: () -> Void
     let reset: () -> Void
-    var resetLabel: String? = nil
+    var resetLabel: String?
 
     private enum Tool: Hashable { case none, erase, piece(Piece) }
     @State private var tool: Tool = .none

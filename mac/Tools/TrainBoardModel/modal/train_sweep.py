@@ -11,6 +11,7 @@ import json
 import math
 import os
 import time
+from pathlib import Path
 
 import modal
 
@@ -34,22 +35,22 @@ SHARD_SAMPLES = 52_000  # 4000 per class x 13; the real count comes from meta.js
 SPLIT = {"tiny": 1, "small": 2, "full": 10}  # shards used
 EPOCHS = {"tiny": 1, "small": 10, "full": 6}  # passes over the chosen shards
 
-BASE_CFG = dict(
-    sweep="",
-    data_dir=DATA_DIR,
-    size="small",
-    epochs=None,  # default from EPOCHS[size]
-    batch=128,
-    lr=0.0015,
-    lr_floor=0.00008,  # added on top of the cosine, like the Swift trainer
-    optim="adamw",  # "adamw" or "adam_legacy" (Adam without bias correction, eps 1e-7, as in the Swift trainer)
-    weight_decay=0.01,
-    label_smoothing=0.0,
-    aug="off",  # "off" or "mild" (GPU-side brightness/contrast/shift)
-    dropout=0.3,
-    seed=42,
-    limit=None,  # truncate the training set (smoke tests)
-)
+BASE_CFG = {
+    "sweep": "",
+    "data_dir": DATA_DIR,
+    "size": "small",
+    "epochs": None,  # default from EPOCHS[size]
+    "batch": 128,
+    "lr": 0.0015,
+    "lr_floor": 0.00008,  # added on top of the cosine, like the Swift trainer
+    "optim": "adamw",  # "adamw" or "adam_legacy" (Adam without bias correction, eps 1e-7, as in the Swift trainer)
+    "weight_decay": 0.01,
+    "label_smoothing": 0.0,
+    "aug": "off",  # "off" or "mild" (GPU-side brightness/contrast/shift)
+    "dropout": 0.3,
+    "seed": 42,
+    "limit": None,  # truncate the training set (smoke tests)
+}
 
 
 def cfg_id(c):
@@ -60,7 +61,7 @@ def _load_split(data_dir, n_shards, device="cuda", limit=None):
     import numpy as np
     import torch
 
-    meta = json.load(open(f"{data_dir}/meta.json"))
+    meta = json.loads(Path(f"{data_dir}/meta.json").read_text())
     per = meta["shard_samples"]
     x = torch.empty((n_shards * per, 64, 64, 3), dtype=torch.uint8, device=device)
     y = torch.empty(n_shards * per, dtype=torch.long, device=device)
@@ -178,7 +179,7 @@ def train(cfg: dict) -> dict:
                     p.grad = None
                 loss.backward()
                 with torch.no_grad():
-                    for p, m, s in zip(params, m1, m2):
+                    for p, m, s in zip(params, m1, m2, strict=False):
                         g = p.grad
                         m.mul_(0.9).add_(g, alpha=0.1)
                         s.mul_(0.999).addcmul_(g, g, value=0.001)
@@ -189,30 +190,30 @@ def train(cfg: dict) -> dict:
         q = fp16_roundtrip(model).to(dev)
         h_acc, h_pc, h_conf = evaluate(q, held_x, held_y)
         s_acc, s_pc, s_conf = evaluate(q, seen_x, seen_y)
-        rec = dict(epoch=epoch + 1, loss=(loss_sum / steps_per_epoch).item(), heldout_acc=h_acc, seen_acc=s_acc,
-                   heldout_per_class=h_pc, seen_per_class=s_pc, heldout_confusion=h_conf, seen_confusion=s_conf,
-                   elapsed_s=time.time() - t0)
+        rec = {"epoch": epoch + 1, "loss": (loss_sum / steps_per_epoch).item(), "heldout_acc": h_acc, "seen_acc": s_acc,
+               "heldout_per_class": h_pc, "seen_per_class": s_pc, "heldout_confusion": h_conf, "seen_confusion": s_conf,
+               "elapsed_s": time.time() - t0}
         history.append(rec)
         print(f"[{cid}] epoch {epoch + 1}/{epochs} loss {rec['loss']:.4f} held {h_acc:.4f} seen {s_acc:.4f} ({rec['elapsed_s']:.0f}s)", flush=True)
     train_s = time.time() - t0
 
     # export, then score the file itself
     blob = write_pnet(model)
-    open(f"{out_dir}/PieceNet.bin", "wb").write(blob)
+    Path(f"{out_dir}/PieceNet.bin").write_bytes(blob)
     torch.save({"model": model.state_dict(), "cfg": c}, f"{out_dir}/ckpt.pt")
     q = read_pnet(blob).to(dev)
     h_acc, h_pc, h_conf = evaluate(q, held_x, held_y)
     s_acc, s_pc, s_conf = evaluate(q, seen_x, seen_y)
-    metrics = dict(
-        id=cid, cfg=c, epochs=epochs, samples=N, steps=total_steps, load_s=load_s, train_s=train_s,
-        final=dict(heldout_acc=h_acc, seen_acc=s_acc, heldout_per_class=h_pc, seen_per_class=s_pc,
-                   heldout_confusion=h_conf, seen_confusion=s_conf),
-        history=history,
-    )
-    json.dump(metrics, open(f"{out_dir}/metrics.json", "w"))
+    metrics = {
+        "id": cid, "cfg": c, "epochs": epochs, "samples": N, "steps": total_steps, "load_s": load_s, "train_s": train_s,
+        "final": {"heldout_acc": h_acc, "seen_acc": s_acc, "heldout_per_class": h_pc, "seen_per_class": s_pc,
+                  "heldout_confusion": h_conf, "seen_confusion": s_conf},
+        "history": history,
+    }
+    Path(f"{out_dir}/metrics.json").write_text(json.dumps(metrics))
     runs_vol.commit()
-    return dict(id=cid, heldout_acc=h_acc, seen_acc=s_acc, train_s=train_s, load_s=load_s, samples=N, epochs=epochs,
-                path=out_dir)
+    return {"id": cid, "heldout_acc": h_acc, "seen_acc": s_acc, "train_s": train_s, "load_s": load_s, "samples": N, "epochs": epochs,
+            "path": out_dir}
 
 
 # Scoring and parity export are tiny: they run on CPU, no GPU needed.
@@ -222,20 +223,19 @@ def score_bin(data: bytes = b"", vol_path: str = "", data_dir: str = DATA_DIR) -
     from piecenet import CLASS_LABELS, evaluate, read_pnet
 
     if not data:
-        data = open(vol_path, "rb").read()
+        data = Path(vol_path).read_bytes()
     model = read_pnet(data)
     hx, hy = _load_eval(data_dir, "heldout", "cpu")
     sx, sy = _load_eval(data_dir, "seen", "cpu")
     h_acc, h_pc, h_conf = evaluate(model, hx, hy)
-    s_acc, s_pc, s_conf = evaluate(model, sx, sy)
-    return dict(heldout_acc=h_acc, seen_acc=s_acc, heldout_per_class=dict(zip(CLASS_LABELS, h_pc)),
-                seen_per_class=dict(zip(CLASS_LABELS, s_pc)), heldout_confusion=h_conf)
+    s_acc, s_pc, _s_conf = evaluate(model, sx, sy)
+    return {"heldout_acc": h_acc, "seen_acc": s_acc, "heldout_per_class": dict(zip(CLASS_LABELS, h_pc, strict=False)),
+            "seen_per_class": dict(zip(CLASS_LABELS, s_pc, strict=False)), "heldout_confusion": h_conf}
 
 
 @app.function(image=image, cpu=8, timeout=1800, volumes={"/data": data_vol})
 def export_parity(data: bytes, data_dir: str = DATA_DIR, n: int = 32) -> tuple:
     """32 fixed held-out crops (every 61st sample, so classes are mixed) and PyTorch softmax from the given PNET file."""
-    import numpy as np
     import torch
 
     from piecenet import prepare, read_pnet
@@ -261,7 +261,7 @@ def _score_real_model(model, real_dir=REAL_DIR):
 
     if not os.path.exists(f"{real_dir}/meta.json"):
         return {}
-    meta = json.load(open(f"{real_dir}/meta.json"))
+    meta = json.loads(Path(f"{real_dir}/meta.json").read_text())
     assert meta["classes"] == CLASS_LABELS, "class order of the real crops differs from the model"
     k = meta["crops_per_square"]
     out = {}
@@ -281,12 +281,12 @@ def _score_real_model(model, real_dir=REAL_DIR):
         wrong = pred != exp
         per_class = {c: [int(wrong[exp == i].sum()), int((exp == i).sum())] for i, c in enumerate(CLASS_LABELS)}
         conf = {}
-        for e, g in zip(exp[wrong], pred[wrong]):
+        for e, g in zip(exp[wrong], pred[wrong], strict=False):
             key = f"{CLASS_LABELS[e]}->{CLASS_LABELS[g]}"
             conf[key] = conf.get(key, 0) + 1
-        out[group] = dict(boards=len(info["images"]), not_located=info["not_located"], squares=int(len(exp)),
-                          wrong=int(wrong.sum()), per_class=per_class,
-                          confusions=dict(sorted(conf.items(), key=lambda kv: -kv[1])[:15]))
+        out[group] = {"boards": len(info["images"]), "not_located": info["not_located"], "squares": len(exp),
+                      "wrong": int(wrong.sum()), "per_class": per_class,
+                      "confusions": dict(sorted(conf.items(), key=lambda kv: -kv[1])[:15])}
     return out
 
 
@@ -300,10 +300,10 @@ def score_real_bin(data: bytes = b"", vol_path: str = "", sweep: str = "") -> di
 
     if sweep:
         runs_vol.reload()
-        return {os.path.basename(os.path.dirname(f)): _score_real_model(read_pnet(open(f, "rb").read()))
+        return {os.path.basename(os.path.dirname(f)): _score_real_model(read_pnet(Path(f).read_bytes()))
                 for f in sorted(glob.glob(f"/runs/{sweep}/*/PieceNet.bin"))}
     if not data:
-        data = open(vol_path, "rb").read()
+        data = Path(vol_path).read_bytes()
     return {"": _score_real_model(read_pnet(data))}
 
 
@@ -327,7 +327,7 @@ def make_configs(sweep):
 
 @app.local_entrypoint()
 def score(bin: str = "", vol_path: str = "", data_dir: str = DATA_DIR):
-    data = open(bin, "rb").read() if bin else b""
+    data = Path(bin).read_bytes() if bin else b""
     r = score_bin.remote(data, vol_path, data_dir)
     print(json.dumps({k: v for k, v in r.items() if k != "heldout_confusion"}, indent=1))
     print(f"held-out accuracy {r['heldout_acc']:.4f}   seen accuracy {r['seen_acc']:.4f}")
@@ -338,7 +338,7 @@ def score_real(bin: str = "", vol_path: str = "", sweep: str = ""):
     """Wrong squares per group and per class on the real screenshots (volume etude-piecenet-data, /real-v1)."""
     if not (bin or vol_path or sweep):
         raise SystemExit("give --bin <PieceNet.bin>, --vol-path <path in the runs volume> or --sweep <sweep name>")
-    r = score_real_bin.remote(open(bin, "rb").read() if bin else b"", vol_path, sweep)
+    r = score_real_bin.remote(Path(bin).read_bytes() if bin else b"", vol_path, sweep)
     if not r or not any(r.values()):
         raise SystemExit("no real-screenshot crops (or no PieceNet.bin found); upload crops with "
                          "`modal volume put etude-piecenet-data <dir> /real-v1`")
@@ -349,10 +349,10 @@ def score_real(bin: str = "", vol_path: str = "", sweep: str = ""):
 
 @app.local_entrypoint()
 def parity(bin: str, out: str, data_dir: str = DATA_DIR):
-    crops, probs, labels = export_parity.remote(open(bin, "rb").read(), data_dir)
+    crops, probs, labels = export_parity.remote(Path(bin).read_bytes(), data_dir)
     os.makedirs(out, exist_ok=True)
-    open(f"{out}/parity.u8", "wb").write(crops)
-    open(f"{out}/parity_probs.f32", "wb").write(probs)
+    Path(f"{out}/parity.u8").write_bytes(crops)
+    Path(f"{out}/parity_probs.f32").write_bytes(probs)
     print(f"wrote parity.u8 ({len(crops)} B) and parity_probs.f32 ({len(probs)} B) to {out}; labels {labels}")
 
 

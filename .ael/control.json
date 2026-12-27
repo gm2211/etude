@@ -1,0 +1,4 @@
+{
+  "source": "mac/Sidecar/byos/byos-core/src/index.ts",
+  "import": "import '../../../src/server.mjs';"
+}

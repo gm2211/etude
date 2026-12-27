@@ -22,7 +22,7 @@ if [ ! -x "$OUT/node" ] || [ "$("$OUT/node" -v 2>/dev/null || true)" != "v$NODE_
   "$SAFE" -C "$TMP" --net -- curl -fsS -o "$TARBALL" "https://nodejs.org/dist/v$NODE_VERSION/$TARBALL"
   echo "$NODE_SHA256  $TMP/$TARBALL" | shasum -a 256 -c - >/dev/null || { echo "error: Node tarball checksum mismatch" >&2; exit 1; }
   tar -xzf "$TMP/$TARBALL" -C "$TMP" "node-v$NODE_VERSION-darwin-arm64/bin/node"
-  codesign -dv "$TMP/node-v$NODE_VERSION-darwin-arm64/bin/node" 2>&1 | grep -q "TeamIdentifier=$NODE_TEAM" \
+  grep -q "TeamIdentifier=$NODE_TEAM" <<<"$(codesign -dv "$TMP/node-v$NODE_VERSION-darwin-arm64/bin/node" 2>&1)" \
     || { echo "error: Node binary is not signed by the Node.js Foundation" >&2; exit 1; }
   cp -f "$TMP/node-v$NODE_VERSION-darwin-arm64/bin/node" "$OUT/node"
 fi

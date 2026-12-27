@@ -1,0 +1,3 @@
+# Tests only: a failed `try!` on a fixture is a test failure, which is what we want.
+disabled_rules:
+  - force_try

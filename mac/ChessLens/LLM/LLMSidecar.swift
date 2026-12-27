@@ -355,6 +355,8 @@ private final class LineBuffer: @unchecked Sendable {
         pending.append(data)
         var lines: [String] = []
         while let nl = pending.firstIndex(of: 0x0A) {
+            // Lossy decoding is intended: invalid UTF-8 must not drop the text.
+            // swiftlint:disable:next optional_data_string_conversion
             lines.append(String(decoding: pending[pending.startIndex..<nl], as: UTF8.self))
             pending.removeSubrange(pending.startIndex...nl)
         }
