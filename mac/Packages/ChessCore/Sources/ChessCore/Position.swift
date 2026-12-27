@@ -9,6 +9,8 @@ public struct Position: Sendable, Hashable {
     public var fullmove: Int
 
     public static let startFEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    // Compile-time constant FEN.
+    // swiftlint:disable:next force_try
     public static let start: Position = try! Position(fen: startFEN)
 
     public init(board: [Piece?], turn: Side, castling: CastlingRights, epSquare: Square?, halfmove: Int, fullmove: Int) {

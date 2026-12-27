@@ -159,7 +159,7 @@ final class StoryBeatsTests: XCTestCase {
         if case .notQuite(let r, let l) = BetterMove.judge(tried: "h7h6", side: .black, best: "b8d7", bestEval: best, played: "b7b5",
                                                            triedEval: .cp(320), reply: "10. Nxb5") {
             XCTAssertEqual(r, "10. Nxb5"); XCTAssertGreaterThan(l, 10); XCTAssertLessThan(l, 20)
-        } else { XCTFail() }
+        } else { XCTFail("unexpected case") }
         // Better than the review's best still counts as fine.
         XCTAssertEqual(BetterMove.judge(tried: "h7h6", side: .black, best: "b8d7", bestEval: best, played: "b7b5", triedEval: .cp(-50)), .good)
         // White's side; a mate for White is never worse.

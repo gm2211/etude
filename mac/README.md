@@ -63,6 +63,17 @@ mac/scripts/check-voice-install-sandbox.sh               # headless: runs the do
 (cd mac/Packages/VoiceKit && swift run -c release voice-install ../../vendor/kokoro-dl/kokoro-multi-lang-v1_0.tar.bz2 <dest>)
 ```
 
+## Lint
+
+```sh
+git config core.hooksPath .githooks   # once per clone: run all linters before each commit
+~/.claude/bin/safe-run.sh -C . --net -- npm ci   # once: ESLint (plain `npm ci --ignore-scripts` without safe-run)
+scripts/lint.sh                       # from the repo root; CI runs the same script
+```
+
+Project rules live in `lint/rules` (ast-grep) and `eslint.config.mjs`. Needs `swiftlint`, `shellcheck`, `cppcheck`,
+`ast-grep` (Homebrew) and `ruff`; a missing tool is skipped locally and fails in CI.
+
 ## AI commentary
 
 Settings > AI (`ChessLens/LLM/AIProvidersView.swift`, about 340 pt wide) picks the provider that explains moves. Supported:

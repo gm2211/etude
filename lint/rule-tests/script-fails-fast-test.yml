@@ -1,0 +1,26 @@
+id: script-fails-fast
+valid:
+  - |
+    #!/bin/bash
+    # Builds the thing.
+    set -euo pipefail
+    make
+  - |
+    set -eu -o pipefail
+    make
+invalid:
+  - |
+    #!/bin/bash
+    make
+  - |
+    set -e
+    make
+  - |
+    cat > run.sh <<SH
+    set -euo pipefail
+    SH
+    bash run.sh
+  - |
+    build() {
+      set -euo pipefail
+    }

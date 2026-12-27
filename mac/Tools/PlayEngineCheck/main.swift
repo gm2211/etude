@@ -79,10 +79,14 @@ func run() async {
             if plies % 2 == 0 {
                 guard let uci = await engineMove(engine, pos, label: "game \(g) ply \(plies)"),
                       let m = pos.move(fromUCI: uci) else { say("FAIL game \(g) ply \(plies): no move"); failures += 1; break }
+                // Check tool: the move is legal, so a throw should crash the run.
+                // swiftlint:disable:next force_try
                 pos = try! pos.applying(m)
             } else {
                 // Sometimes the user browses away mid-think and comes back (cancel + new search).
                 if Int.random(in: 0..<4) == 0 { await abandonedSearch(engine, pos, after: Int.random(in: 0...40)) }
+                // Check tool: the move is legal, so a throw should crash the run.
+                // swiftlint:disable:next force_try
                 pos = try! pos.applying(pos.legalMoves().randomElement()!)
             }
             plies += 1
@@ -102,6 +106,8 @@ func run() async {
         guard let uci = await engineMove(engine, pos, label: "stress \(i)"), let m = pos.move(fromUCI: uci) else {
             say("FAIL stress \(i): no move"); failures += 1; continue
         }
+        // Check tool: the move is legal, so a throw should crash the run.
+        // swiftlint:disable:next force_try
         pos = try! pos.applying(m)
         if pos.gameEnd != nil { pos = .start }
     }

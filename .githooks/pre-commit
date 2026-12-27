@@ -1,0 +1,10 @@
+#!/bin/bash
+# Enable with: git config core.hooksPath .githooks
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+# The linters include third-party npm code, so use the sandbox wrapper where the machine has one.
+safe_run="$HOME/.claude/bin/safe-run.sh"
+if [ -x "$safe_run" ]; then
+  exec "$safe_run" -C "$root" -- "$root/scripts/lint.sh"
+fi
+exec "$root/scripts/lint.sh"

@@ -1,0 +1,15 @@
+id: no-keychain-in-app
+valid:
+  - |
+    let account = try await sidecar.status(provider: "claude")
+  - |
+    let query = [kSecClass: kSecClassGenericPassword]
+invalid:
+  - |
+    let status = SecItemCopyMatching(query as CFDictionary, &result)
+  - |
+    SecItemAdd(query as CFDictionary, nil)
+  - |
+    if SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecItemNotFound {}
+  - |
+    Security.SecItemDelete(query as CFDictionary)

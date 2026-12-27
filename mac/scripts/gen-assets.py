@@ -3,42 +3,51 @@
  - piece image sets (cburnett SVG symbols, extracted verbatim)
  - colour sets for the design tokens (light + dark)
 Re-run after changing the web design tokens or piece art."""
-import json, os, re, sys
+import json
+import os
+import re
+from pathlib import Path
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-html = open(os.path.join(root, "web", "index.html"), encoding="utf-8").read()
+html = Path(root, "web", "index.html").read_text(encoding="utf-8")
 out = os.path.join(root, "mac", "ChessLens", "Resources", "Assets.xcassets")
 os.makedirs(out, exist_ok=True)
-json.dump({"info": {"version": 1, "author": "xcode"}}, open(os.path.join(out, "Contents.json"), "w"), indent=2)
+
+def write_json(path, obj):
+    Path(path).write_text(json.dumps(obj, indent=2))
+
+
+write_json(os.path.join(out, "Contents.json"), {"info": {"version": 1, "author": "xcode"}})
 
 # ---- pieces
-for m in re.finditer(r'<symbol id="p-([wb][kqbnrp])" viewBox="([^"]+)">(.*?)</symbol>', html, re.S):
+for m in re.finditer(r'<symbol id="p-([wb][kqbnrp])" viewBox="([^"]+)">(.*?)</symbol>', html, re.DOTALL):
     name, vb, body = m.groups()
     d = os.path.join(out, "Pieces", f"{name}.imageset")
     os.makedirs(d, exist_ok=True)
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="40" height="40">{body}</svg>\n'
-    open(os.path.join(d, f"{name}.svg"), "w").write(svg)
-    json.dump({"images": [{"filename": f"{name}.svg", "idiom": "universal"}],
+    Path(d, f"{name}.svg").write_text(svg)
+    write_json(os.path.join(d, "Contents.json"),
+              {"images": [{"filename": f"{name}.svg", "idiom": "universal"}],
                "info": {"version": 1, "author": "xcode"},
-               "properties": {"preserves-vector-representation": True}},
-              open(os.path.join(d, "Contents.json"), "w"), indent=2)
+               "properties": {"preserves-vector-representation": True}})
 os.makedirs(os.path.join(out, "Pieces"), exist_ok=True)
-json.dump({"info": {"version": 1, "author": "xcode"}, "properties": {"provides-namespace": False}},
-          open(os.path.join(out, "Pieces", "Contents.json"), "w"), indent=2)
+write_json(os.path.join(out, "Pieces", "Contents.json"),
+          {"info": {"version": 1, "author": "xcode"}, "properties": {"provides-namespace": False}})
 
 # ---- colours
 def parse_block(text):
     return dict(re.findall(r'--([a-z0-9-]+):\s*([^;]+);', text))
 
-light = parse_block(re.search(r':root\{(.*?)\n\}', html, re.S).group(1))
-dark = parse_block(re.search(r':root\[data-theme="dark"\]\{(.*?)\n\}', html, re.S).group(1))
+light = parse_block(re.search(r':root\{(.*?)\n\}', html, re.DOTALL).group(1))
+dark = parse_block(re.search(r':root\[data-theme="dark"\]\{(.*?)\n\}', html, re.DOTALL).group(1))
 merged_dark = {**light, **dark}
 
 def rgba(v):
     v = v.strip()
     if v.startswith("#"):
         h = v[1:]
-        if len(h) == 3: h = "".join(c * 2 for c in h)
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
         return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)] + [1.0]
     m = re.match(r'rgba?\(([^)]+)\)', v)
     parts = [p.strip() for p in m.group(1).split(",")]
@@ -60,21 +69,21 @@ def camel(n):
 
 cdir = os.path.join(out, "Colors")
 os.makedirs(cdir, exist_ok=True)
-json.dump({"info": {"version": 1, "author": "xcode"}, "properties": {"provides-namespace": False}},
-          open(os.path.join(cdir, "Contents.json"), "w"), indent=2)
+write_json(os.path.join(cdir, "Contents.json"),
+          {"info": {"version": 1, "author": "xcode"}, "properties": {"provides-namespace": False}})
 for n in names:
     d = os.path.join(cdir, f"{camel(n)}.colorset")
     os.makedirs(d, exist_ok=True)
-    json.dump({"colors": [
+    write_json(os.path.join(d, "Contents.json"), {"colors": [
         {"idiom": "universal", "color": comp(light[n])},
         {"idiom": "universal", "appearances": [{"appearance": "luminosity", "value": "dark"}], "color": comp(merged_dark[n])},
-    ], "info": {"version": 1, "author": "xcode"}}, open(os.path.join(d, "Contents.json"), "w"), indent=2)
+    ], "info": {"version": 1, "author": "xcode"}})
 
 # app accent colour (used by SwiftUI controls)
 d = os.path.join(out, "AccentColor.colorset")
 os.makedirs(d, exist_ok=True)
-json.dump({"colors": [
+write_json(os.path.join(d, "Contents.json"), {"colors": [
     {"idiom": "universal", "color": comp(light["accent"])},
     {"idiom": "universal", "appearances": [{"appearance": "luminosity", "value": "dark"}], "color": comp(merged_dark["accent"])},
-], "info": {"version": 1, "author": "xcode"}}, open(os.path.join(d, "Contents.json"), "w"), indent=2)
+], "info": {"version": 1, "author": "xcode"}})
 print("wrote", out)

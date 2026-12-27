@@ -76,10 +76,10 @@ final class ExploredTests: XCTestCase {
     func testOldSaveWithoutExploredDecodesWithDefault() throws {
         struct Saved: Codable {
             var pgn: String; var path: [Int]; var flipped: Bool
-            var tip: [Int]? = nil
-            var explored: String? = nil
+            var tip: [Int]?
+            var explored: String?
         }
-        let old = #"{"pgn":"1. e4 *","path":[0],"flipped":false}"#.data(using: .utf8)!
+        let old = Data(#"{"pgn":"1. e4 *","path":[0],"flipped":false}"#.utf8)
         let s = try JSONDecoder().decode(Saved.self, from: old)
         XCTAssertNil(s.explored)
     }

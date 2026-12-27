@@ -1,0 +1,18 @@
+id: no-keychain-in-app
+language: Swift
+severity: error
+message: "Requirement 'Credentials stay in the sidecar': only the sidecar touches the Keychain."
+files:
+  - mac/ChessLens/**/*.swift
+  - mac/Packages/**/*.swift
+rule:
+  kind: call_expression
+  any:
+    - has:
+        kind: simple_identifier
+        regex: ^SecItem
+    - has:
+        kind: navigation_expression
+        has:
+          kind: navigation_suffix
+          regex: ^\.SecItem

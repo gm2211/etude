@@ -1,0 +1,955 @@
+{
+  "base": "d6892785f29cc453d2760e74719d6d1c43664c2c",
+  "digest": "f7cdbbeb5432b39d83d9dff643111dae65ce21eb162ad2e35420a9facdd254d5",
+  "rows": [
+    {
+      "path": "eslint.config.mjs",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: formal/install-tools.sh SHALL install exactly the verification tools that the OpenSpec links and .ael need, SHALL download only through helpers that reject a checksum mismatch, and scripts/test.sh SHALL write every JUnit report the gate reads. The linked test 'install-tools --check names exactly the tools the specs and .ael link' exercises it.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "formal/models/EngineBudget.qnt",
+      "requirement": "engine-analysis/Revisiting a position resumes its time budget",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testChangingBudgetAppliesToSpentTime",
+        "testKeepThinkingGrantsAnotherPeriod",
+        "testRemainingAndExhaustion",
+        "testReplaysQuintTracesThroughEngineBudgetLedger",
+        "testTimeCountsAcrossRevisits",
+        "testUnlimited"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Time spent analysing a position SHALL count across revisits, so going back and forth never restarts a spent budget; only Keep thinking (one more budget period from that moment, or no limit when the budget is Unlimited) or a reset SHALL grant more time, and analysis SHALL not run past the granted time. The linked test 'testChangingBudgetAppliesToSpentTime' exercises it.",
+      "test": "testChangingBudgetAppliesToSpentTime",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Depends on runtime ordering of engine output and elapsed time; covered by Quint models replayed in native tests."
+      }
+    },
+    {
+      "path": "formal/models/SnapshotAccumulator.qnt",
+      "requirement": "engine-analysis/Snapshots never mix search depths",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testEmitsOncePerDepthWithAllPVs",
+        "testForwardJumpStartsNewDepthAndRepeatsAreIgnored",
+        "testIgnoresPrimaryBoundLines",
+        "testLearnsWhenEngineSendsFewerThanExpected",
+        "testParseInfoMateAndBounds",
+        "testReplaysQuintTracesThroughSnapshotAccumulator"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Live analysis SHALL publish engine lines only as complete snapshots: every expected MultiPV line, all from the same search depth, with each published depth deeper than the last. A late secondary line from another depth SHALL be ignored. The linked test 'testEmitsOncePerDepthWithAllPVs' exercises it.",
+      "test": "testEmitsOncePerDepthWithAllPVs",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Depends on runtime ordering of engine output and elapsed time; covered by Quint models replayed in native tests."
+      }
+    },
+    {
+      "path": "lint/fixtures/sidecar-stdout/bad.mjs",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "lint/fixtures/sidecar-stdout/good.mjs",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "lint/test-eslint-rules.mjs",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Engine/UCIEngine.swift",
+      "requirement": "engine-analysis/Stockfish runs as a sandboxed helper",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testBestMove",
+        "testIgnoresNonSearchLines",
+        "testParseInfoCp"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The bundled Stockfish SHALL run as a separate helper process inside the App Sandbox, and a new search SHALL stop and drain the previous one before starting so stale output never reaches it. The linked test 'testBestMove' exercises it.",
+      "test": "testBestMove",
+      "staticRule": {
+        "rule": "lint/rules/process-spawn-confined.yml",
+        "reason": "ast-grep rule rejects Process() outside UCIEngine, LLMSidecar and KokoroInstaller."
+      }
+    },
+    {
+      "path": "mac/ChessLens/LLM/AIEngineTool.swift",
+      "requirement": "game-review/Ask answers never contradict the engine verdict",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testConsistentAnswersPass",
+        "testContradictionsFromTheBugReport",
+        "testCorrectiveNote",
+        "testHistoryTruncation",
+        "testIllegalNamedMoveGetsHelpfulNote",
+        "testParseRequests",
+        "testResolve"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Answers to the user's questions SHALL be checked against the engine verdict and material, SHALL get a corrective note when they contradict it, and moves the user names that are illegal SHALL get a helpful note. The linked test 'testConsistentAnswersPass' exercises it.",
+      "test": "testConsistentAnswersPass",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "mac/ChessLens/LLM/LLMSidecar.swift",
+      "requirement": "ai-sidecar/Credentials stay in the sidecar",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "claudeAPI: a rejected key is not stored and its text is redacted",
+        "claudeAPI: key validated against the provider, stored in the vault only, never echoed",
+        "grok: legacy vault OAuth tokens migrate once into grok-local and are deleted",
+        "publicError redacts secrets and maps statuses"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: API keys and sign-in tokens SHALL be stored only in the Keychain by the sidecar, SHALL be validated with the provider before they are stored, SHALL never be echoed back to the app or appear in error text, and the Swift app SHALL never call the Keychain itself. The linked test 'claudeAPI: a rejected key is not stored and its text is redacted' exercises it.",
+      "test": "claudeAPI: a rejected key is not stored and its text is redacted",
+      "staticRule": {
+        "rule": "lint/rules/no-keychain-in-app.yml",
+        "reason": "ast-grep rule rejects any SecItem* call in the Swift app and packages, so only the sidecar touches the Keychain."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Model/AppModel.swift",
+      "requirement": "app-shell/The last game restores on launch",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testExploredSignatureSurvivesPGNRoundTrip",
+        "testImportedNodesAreNotExplored",
+        "testOldSaveWithoutExploredDecodesWithDefault",
+        "testRoundTrip"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The app SHALL restore the last game, the selected line and which moves were explored on launch, SHALL decode saves written by older versions, and SHALL run inside the App Sandbox with read-only access to files the user picks. The linked test 'testExploredSignatureSurvivesPGNRoundTrip' exercises it.",
+      "test": "testExploredSignatureSurvivesPGNRoundTrip",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Persistence round-trips depend on data, tested instead."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Model/GameVideo.swift",
+      "requirement": "lessons/Game videos keep spoken moves legal",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testErrorSceneFollowsTheVideoOrder",
+        "testExcursionTruncatesAtIllegalMoveAndUsesUCI",
+        "testGroundingKeepsScriptMovesAndSpokenMoves",
+        "testIntroOutroAndQuickSegment",
+        "testScriptWriterOnOperaGameIsFixedPoint",
+        "testWhatIfOrderAndChapters"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Video scripts SHALL keep the moves they speak, SHALL cut an excursion at its first illegal move, SHALL order intro, segments, questions and outro, and the script writer SHALL be a fixed point on a clean game. The linked test 'testErrorSceneFollowsTheVideoOrder' exercises it.",
+      "test": "testErrorSceneFollowsTheVideoOrder",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ordering and legality of generated scripts depend on runtime data."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Model/LessonPlayer.swift",
+      "requirement": "lessons/Lessons follow the game",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testConceptsFollowTheGame",
+        "testEmptyLessonAndUngroundedSteps",
+        "testFallbackFromMoments",
+        "testGroundedBeatsOrderPruneAndDrop",
+        "testOrderTiesIntroOutro",
+        "testTurningPointNotDuplicatedAndIdenticalDeduped"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: A lesson SHALL present its concepts in game order with the intro first and the outro last, SHALL not duplicate the turning point, and SHALL drop steps that are not grounded in the game. The linked test 'testConceptsFollowTheGame' exercises it.",
+      "test": "testConceptsFollowTheGame",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ordering and legality of generated scripts depend on runtime data."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Narration/Narrator.swift",
+      "requirement": "voice/Narration uses the best installed English voice",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "groupsByQualityPremiumFirst",
+        "onlyEnglishNarrationVoices",
+        "prefersTheUsersEnglishThenUSThenAva",
+        "premiumBeatsEnhancedBeatsStandard"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Narration SHALL pick the best installed English system voice (Premium over Enhanced over Standard, then the user's English variant, then US English, then Ava), SHALL never pick novelty voices, and SHALL fall back to the system voice when Kokoro is missing or fails. The linked test 'groupsByQualityPremiumFirst' exercises it.",
+      "test": "groupsByQualityPremiumFirst",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Voice ranking and install effects depend on runtime state, tested instead."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Views/BoardView.swift",
+      "requirement": "chess-rules/Legal moves follow the rules of chess",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testCannotCastleThroughCheck",
+        "testFENRoundTrip",
+        "testInvalidFEN",
+        "testKiwipete",
+        "testPosition6"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Move generation SHALL produce exactly the legal moves of a position, including castling, en passant and promotion, and SAN and FEN SHALL round-trip. The linked test 'testCannotCastleThroughCheck' exercises it.",
+      "test": "testCannotCastleThroughCheck",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Views/ContentView.swift",
+      "requirement": "app-shell/The last game restores on launch",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testExploredSignatureSurvivesPGNRoundTrip",
+        "testImportedNodesAreNotExplored",
+        "testOldSaveWithoutExploredDecodesWithDefault",
+        "testRoundTrip"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The app SHALL restore the last game, the selected line and which moves were explored on launch, SHALL decode saves written by older versions, and SHALL run inside the App Sandbox with read-only access to files the user picks. The linked test 'testExploredSignatureSurvivesPGNRoundTrip' exercises it.",
+      "test": "testExploredSignatureSurvivesPGNRoundTrip",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Persistence round-trips depend on data, tested instead."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Views/ImportSheet.swift",
+      "requirement": "board-vision/Screenshot import reads the position",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity",
+        "testRealFlippedEndgameScreenshot",
+        "testRejectsImageWithoutBoard",
+        "testSyntheticFlippedNoLabels",
+        "testSyntheticWhiteAtBottomWithLabels"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Screenshot import SHALL locate the board, classify each square with the on-device PieceNet model, detect orientation and the last move, validate the position and reject images without a board; the shipped model SHALL match the training output. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
+      }
+    },
+    {
+      "path": "mac/ChessLens/Views/VideoOverlay.swift",
+      "requirement": "lessons/Game videos keep spoken moves legal",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testErrorSceneFollowsTheVideoOrder",
+        "testExcursionTruncatesAtIllegalMoveAndUsesUCI",
+        "testGroundingKeepsScriptMovesAndSpokenMoves",
+        "testIntroOutroAndQuickSegment",
+        "testScriptWriterOnOperaGameIsFixedPoint",
+        "testWhatIfOrderAndChapters"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Video scripts SHALL keep the moves they speak, SHALL cut an excursion at its first illegal move, SHALL order intro, segments, questions and outro, and the script writer SHALL be a fixed point on a clean game. The linked test 'testErrorSceneFollowsTheVideoOrder' exercises it.",
+      "test": "testErrorSceneFollowsTheVideoOrder",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ordering and legality of generated scripts depend on runtime data."
+      }
+    },
+    {
+      "path": "mac/Packages/BoardVision/Sources/BoardVision/LastMoveDetector.swift",
+      "requirement": "board-vision/Screenshot import reads the position",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity",
+        "testRealFlippedEndgameScreenshot",
+        "testRejectsImageWithoutBoard",
+        "testSyntheticFlippedNoLabels",
+        "testSyntheticWhiteAtBottomWithLabels"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Screenshot import SHALL locate the board, classify each square with the on-device PieceNet model, detect orientation and the last move, validate the position and reject images without a board; the shipped model SHALL match the training output. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
+      }
+    },
+    {
+      "path": "mac/Packages/ChessCore/Sources/ChessCore/AskGrounding.swift",
+      "requirement": "game-review/Ask answers never contradict the engine verdict",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testConsistentAnswersPass",
+        "testContradictionsFromTheBugReport",
+        "testCorrectiveNote",
+        "testHistoryTruncation",
+        "testIllegalNamedMoveGetsHelpfulNote",
+        "testParseRequests",
+        "testResolve"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Answers to the user's questions SHALL be checked against the engine verdict and material, SHALL get a corrective note when they contradict it, and moves the user names that are illegal SHALL get a helpful note. The linked test 'testConsistentAnswersPass' exercises it.",
+      "test": "testConsistentAnswersPass",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "mac/Packages/ChessCore/Sources/ChessCore/AskNamedMoves.swift",
+      "requirement": "game-review/Ask answers never contradict the engine verdict",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testConsistentAnswersPass",
+        "testContradictionsFromTheBugReport",
+        "testCorrectiveNote",
+        "testHistoryTruncation",
+        "testIllegalNamedMoveGetsHelpfulNote",
+        "testParseRequests",
+        "testResolve"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Answers to the user's questions SHALL be checked against the engine verdict and material, SHALL get a corrective note when they contradict it, and moves the user names that are illegal SHALL get a helpful note. The linked test 'testConsistentAnswersPass' exercises it.",
+      "test": "testConsistentAnswersPass",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "mac/Packages/ChessCore/Sources/ChessCore/EngineTool.swift",
+      "requirement": "game-review/Ask answers never contradict the engine verdict",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testConsistentAnswersPass",
+        "testContradictionsFromTheBugReport",
+        "testCorrectiveNote",
+        "testHistoryTruncation",
+        "testIllegalNamedMoveGetsHelpfulNote",
+        "testParseRequests",
+        "testResolve"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Answers to the user's questions SHALL be checked against the engine verdict and material, SHALL get a corrective note when they contradict it, and moves the user names that are illegal SHALL get a helpful note. The linked test 'testConsistentAnswersPass' exercises it.",
+      "test": "testConsistentAnswersPass",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "mac/Packages/ChessCore/Sources/ChessCore/Grounding.swift",
+      "requirement": "game-review/AI commentary is grounded in engine lines",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testCitations",
+        "testFullPrompt",
+        "testGameLessonGrounded",
+        "testMomentLessonPlainFallback",
+        "testPromptContents",
+        "testUnsupportedAndPrune"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: AI commentary, summaries and coaching SHALL cite only moves that exist in the game or the engine lines, SHALL prune unsupported claims and SHALL fall back to plain text when the model answer is malformed. The linked test 'testCitations' exercises it.",
+      "test": "testCitations",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "mac/Packages/ChessCore/Sources/ChessCore/Position.swift",
+      "requirement": "chess-rules/Legal moves follow the rules of chess",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testCannotCastleThroughCheck",
+        "testFENRoundTrip",
+        "testInvalidFEN",
+        "testKiwipete",
+        "testPosition6"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Move generation SHALL produce exactly the legal moves of a position, including castling, en passant and promotion, and SAN and FEN SHALL round-trip. The linked test 'testCannotCastleThroughCheck' exercises it.",
+      "test": "testCannotCastleThroughCheck",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "mac/Tools/PlayEngineCheck/main.swift",
+      "requirement": "chess-rules/Play mode ends games by the rules",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testCheckmateAndStalemate",
+        "testEngineHistoryStartsAtLastIrreversibleMove",
+        "testInsufficientAndFiftyMove",
+        "testStaleNodeIdsAreSafe",
+        "testThreefoldRepetition"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Play against the engine SHALL end on checkmate, stalemate, threefold repetition, the fifty-move rule or insufficient material, and SHALL give the engine the history since the last irreversible move. The linked test 'testCheckmateAndStalemate' exercises it.",
+      "test": "testCheckmateAndStalemate",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "mac/Tools/SidecarSandboxCheck/main.swift",
+      "requirement": "ai-sidecar/Credentials stay in the sidecar",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "claudeAPI: a rejected key is not stored and its text is redacted",
+        "claudeAPI: key validated against the provider, stored in the vault only, never echoed",
+        "grok: legacy vault OAuth tokens migrate once into grok-local and are deleted",
+        "publicError redacts secrets and maps statuses"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: API keys and sign-in tokens SHALL be stored only in the Keychain by the sidecar, SHALL be validated with the provider before they are stored, SHALL never be echoed back to the app or appear in error text, and the Swift app SHALL never call the Keychain itself. The linked test 'claudeAPI: a rejected key is not stored and its text is redacted' exercises it.",
+      "test": "claudeAPI: a rejected key is not stored and its text is redacted",
+      "staticRule": {
+        "rule": "lint/rules/no-keychain-in-app.yml",
+        "reason": "ast-grep rule rejects any SecItem* call in the Swift app and packages, so only the sidecar touches the Keychain."
+      }
+    },
+    {
+      "path": "mac/Tools/TrainBoardModel/modal/piecenet.py",
+      "requirement": "board-vision/Training data and the shipped model stay in parity",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The training tools SHALL render labelled boards from the bundled piece sets and the Modal training SHALL export weights whose outputs match the Swift PieceNet on the parity fixture. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
+      }
+    },
+    {
+      "path": "mac/Tools/TrainBoardModel/modal/train_sweep.py",
+      "requirement": "board-vision/Training data and the shipped model stay in parity",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The training tools SHALL render labelled boards from the bundled piece sets and the Modal training SHALL export weights whose outputs match the Swift PieceNet on the parity fixture. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
+      }
+    },
+    {
+      "path": "mac/scripts/build-sidecar.sh",
+      "requirement": "ai-sidecar/Credentials stay in the sidecar",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "claudeAPI: a rejected key is not stored and its text is redacted",
+        "claudeAPI: key validated against the provider, stored in the vault only, never echoed",
+        "grok: legacy vault OAuth tokens migrate once into grok-local and are deleted",
+        "publicError redacts secrets and maps statuses"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: API keys and sign-in tokens SHALL be stored only in the Keychain by the sidecar, SHALL be validated with the provider before they are stored, SHALL never be echoed back to the app or appear in error text, and the Swift app SHALL never call the Keychain itself. The linked test 'claudeAPI: a rejected key is not stored and its text is redacted' exercises it.",
+      "test": "claudeAPI: a rejected key is not stored and its text is redacted",
+      "staticRule": {
+        "rule": "lint/rules/no-keychain-in-app.yml",
+        "reason": "ast-grep rule rejects any SecItem* call in the Swift app and packages, so only the sidecar touches the Keychain."
+      }
+    },
+    {
+      "path": "mac/scripts/fetch-kokoro.sh",
+      "requirement": "voice/Kokoro download is verified before it is installed",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "archiveMissingAFileIsRejected",
+        "cancellingStopsTheInstall",
+        "checksumMismatchInstallsNothing",
+        "installsOnlyTheNeededFiles",
+        "leftoversAreCleaned",
+        "pinnedAssetMatchesFetchScript"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The Kokoro download SHALL be checked against its pinned SHA-256 before unpacking, SHALL install only the files the voice needs in one step, and any failure or cancel SHALL leave nothing behind. The linked test 'archiveMissingAFileIsRejected' exercises it.",
+      "test": "archiveMissingAFileIsRejected",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Voice ranking and install effects depend on runtime state, tested instead."
+      }
+    },
+    {
+      "path": "mac/scripts/gen-assets.py",
+      "requirement": "board-vision/Training data and the shipped model stay in parity",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The training tools SHALL render labelled boards from the bundled piece sets and the Modal training SHALL export weights whose outputs match the Swift PieceNet on the parity fixture. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
+      }
+    },
+    {
+      "path": "openspec/config.yaml",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: formal/install-tools.sh SHALL install exactly the verification tools that the OpenSpec links and .ael need, SHALL download only through helpers that reject a checksum mismatch, and scripts/test.sh SHALL write every JUnit report the gate reads. The linked test 'install-tools --check names exactly the tools the specs and .ael link' exercises it.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "scripts/lint.sh",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "scripts/test.sh",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: formal/install-tools.sh SHALL install exactly the verification tools that the OpenSpec links and .ael need, SHALL download only through helpers that reject a checksum mismatch, and scripts/test.sh SHALL write every JUnit report the gate reads. The linked test 'install-tools --check names exactly the tools the specs and .ael link' exercises it.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "tests/repo/infra.test.mjs",
+      "requirement": "repository/Repository settings are declared in Terraform",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "infra declares the etude repository as public with squash-only merges",
+        "infra keeps the GitHub token out of the configuration"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: infra/main.tf SHALL declare the public etude repository with squash-only merges and branch deletion on merge, and SHALL not hold a token. The linked test 'infra declares the etude repository as public with squash-only merges' exercises it.",
+      "test": "infra declares the etude repository as public with squash-only merges",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "tests/repo/lint-rules.test.mjs",
+      "requirement": "repository/Lint rules enforce project properties",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The project lint run SHALL fail on a Keychain call in the app, a process spawned outside the known helpers, a build script that does not fail fast, or a stdout write in the sidecar outside main.mjs; each rule SHALL have a failing and a passing fixture. The linked test 'eslint rule sidecar-stdout rejects the bad fixture and accepts the good one' exercises it.",
+      "test": "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one",
+      "staticRule": {
+        "rule": "lint/rules/script-fails-fast.yml",
+        "reason": "ast-grep rule requires set -euo pipefail in every mac/scripts shell script."
+      }
+    },
+    {
+      "path": "tests/repo/specify-tooling.test.mjs",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: formal/install-tools.sh SHALL install exactly the verification tools that the OpenSpec links and .ael need, SHALL download only through helpers that reject a checksum mismatch, and scripts/test.sh SHALL write every JUnit report the gate reads. The linked test 'install-tools --check names exactly the tools the specs and .ael link' exercises it.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "tests/repo/sync-byos.test.mjs",
+      "requirement": "repository/Re-vendoring BYOS needs an exact commit",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "sync-byos refuses a URL as the source",
+        "sync-byos refuses a branch name",
+        "sync-byos refuses an abbreviated commit"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: scripts/sync-byos.mjs SHALL refuse a branch name, an abbreviated commit, a URL source or extra arguments, and SHALL leave the vendored copy untouched when it refuses. The linked test 'sync-byos refuses a URL as the source' exercises it.",
+      "test": "sync-byos refuses a URL as the source",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "tests/repo/web-engine.test.mjs",
+      "requirement": "repository/Browser version runs the bundled Stockfish",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "the bundled Stockfish answers uci, isready and a fixed-depth search",
+        "web/index.html starts the engine from the bundled single-threaded build"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: The legacy web version SHALL start the bundled single-threaded Stockfish build in a Worker, and that build SHALL answer a UCI session with a legal best move. The linked test 'the bundled Stockfish answers uci, isready and a fixed-depth search' exercises it.",
+      "test": "the bundled Stockfish answers uci, isready and a fixed-depth search",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Script behaviour is checked by running the scripts in tests."
+      }
+    },
+    {
+      "path": "openspec/specs/ai-sidecar/spec.md",
+      "requirement": "ai-sidecar/BYOS Swift core matches the shared protocol vectors",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testARedirectIsRefusedAndNothingIsSentOn",
+        "testConcurrentRefreshesShareOneRequest",
+        "testPKCEAndAuthorizeURLMatch",
+        "testTheKeyTravelsOnlyInTheHeader",
+        "testTokenRequestsMatch"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: The vendored BYOS Swift core SHALL build the same OAuth, PKCE and token requests as the TypeScript core, SHALL share one refresh between concurrent callers, SHALL send a key only in its header and SHALL refuse redirects. The linked test 'testARedirectIsRefusedAndNothingIsSentOn' exercises it.",
+      "test": "testARedirectIsRefusedAndNothingIsSentOn",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Vendored code checked against shared protocol vectors; no structural property to lint here."
+      }
+    },
+    {
+      "path": "openspec/specs/ai-sidecar/spec.md",
+      "requirement": "ai-sidecar/BYOS adapters sign in and stream through the shared core",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "claude (subscription): a busy loopback port falls back to the paste flow, then submitCode finishes",
+        "grok: a 401 before the first delta refreshes once and retries; after a delta it does not",
+        "status when signed out has no models and makes no model call",
+        "streaming adapters forward their own deltas without replay"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: The vendored BYOS adapters SHALL sign in with each provider's documented flow (OAuth with PKCE, loopback or pasted code, device code, or API key), SHALL share one refresh per credential, SHALL refuse redirects that would forward a key, and SHALL stream completions as deltas. The linked test 'claude (subscription): a busy loopback port falls back to the paste flow, then submitCode finishes' exercises it.",
+      "test": "claude (subscription): a busy loopback port falls back to the paste flow, then submitCode finishes",
+      "staticRule": {
+        "rule": ".ael/boundaries.eslint.json",
+        "reason": "AEL forbids exported to import-x/no-restricted-paths keep BYOS core below the adapters and the adapters away from the sidecar host."
+      }
+    },
+    {
+      "path": "openspec/specs/ai-sidecar/spec.md",
+      "requirement": "ai-sidecar/Sidecar stdout carries only protocol frames",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "a new signIn supersedes one still waiting",
+        "bad requests are rejected",
+        "cancel aborts an in-flight complete",
+        "errors never leak raw exception text",
+        "eslint rule sidecar-stdout rejects the bad fixture and accepts the good one"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: The sidecar SHALL write only newline-delimited JSON frames to stdout, all from main.mjs; requests SHALL be validated, a new sign-in SHALL supersede one still waiting, cancel SHALL abort an in-flight completion, and errors SHALL never leak raw exception text. The linked test 'a new signIn supersedes one still waiting' exercises it.",
+      "test": "a new signIn supersedes one still waiting",
+      "staticRule": {
+        "rule": "eslint.config.mjs",
+        "reason": "no-restricted-syntax rejects process.stdout.write and console calls in mac/Sidecar/src outside main.mjs."
+      }
+    },
+    {
+      "path": "openspec/specs/chess-rules/spec.md",
+      "requirement": "chess-rules/Engine arrows never overlap",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testCollinearSameOriginKeepsBestAndMarksOther",
+        "testKnightShapeIsLShaped",
+        "testSharedTargetKeepsOnlyBest"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: Board arrows SHALL keep only the best move when several moves share a target or are collinear from one origin, and SHALL draw knight moves as an L. The linked test 'testCollinearSameOriginKeepsBestAndMarksOther' exercises it.",
+      "test": "testCollinearSameOriginKeepsBestAndMarksOther",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "openspec/specs/chess-rules/spec.md",
+      "requirement": "chess-rules/Game links are recognised",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testChessCom",
+        "testDecodeRejectsGarbage",
+        "testLichessGame",
+        "testLichessNonGamePagesAreGeneric",
+        "testMalformedAndIllegal"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: A pasted lichess, chess.com or chessgames.com game link SHALL be recognised and anything else SHALL be treated as generic or rejected, never misread as a game id. The linked test 'testDecodeRejectsGarbage' exercises it.",
+      "test": "testDecodeRejectsGarbage",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "openspec/specs/chess-rules/spec.md",
+      "requirement": "chess-rules/Line navigation keeps the shown line",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testClearSideLinesKeepsMainLineAndRemaps",
+        "testDisplayLineFollowsTipAndFallsBackToMainline",
+        "testLocateMovesSurvivesDelete",
+        "testSiblingCyclingWraps"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: Moving through the move tree SHALL follow the line the user is on, cycling siblings and falling back to the main line only when the shown line ends, and clearing side lines SHALL keep the main line. The linked test 'testClearSideLinesKeepsMainLineAndRemaps' exercises it.",
+      "test": "testClearSideLinesKeepsMainLineAndRemaps",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "openspec/specs/chess-rules/spec.md",
+      "requirement": "chess-rules/PGN import and export round-trip",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testIllegalMoveReportsIssue",
+        "testLichessEvalCommentsParse",
+        "testMultipleGames",
+        "testOperaRoundTrip",
+        "testVariationsAndNAGs"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: PGN import SHALL keep moves, variations, comments and NAGs, SHALL report an illegal move with its location instead of dropping it, and export SHALL reproduce an equivalent game. The linked test 'testIllegalMoveReportsIssue' exercises it.",
+      "test": "testIllegalMoveReportsIssue",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Move generation and notation are value-level behaviour; a syntax rule cannot express legality, so perft and round-trip tests cover it."
+      }
+    },
+    {
+      "path": "openspec/specs/engine-analysis/spec.md",
+      "requirement": "engine-analysis/Analysis pauses when the Mac is hot or the window is hidden",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testActivityGate",
+        "testContinueOverridesUntilConditionClears",
+        "testOldSettingsMigrate",
+        "testPausesWhenHotOrLowPower",
+        "testResumesWhenCleared",
+        "testRoundTrip"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: Live analysis SHALL pause while the app is inactive, the window is hidden or the screen is asleep, and while the Mac is hot or in Low Power Mode unless the user chose to continue; it SHALL resume when the condition clears. The linked test 'testActivityGate' exercises it.",
+      "test": "testActivityGate",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Depends on runtime ordering of engine output and elapsed time; covered by Quint models replayed in native tests."
+      }
+    },
+    {
+      "path": "openspec/specs/game-review/spec.md",
+      "requirement": "game-review/Critical moments come from the engine evaluation",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testBands",
+        "testDefendedEvenTradeIsNotHanging",
+        "testExchangeWonBackIsNoSacrifice",
+        "testFork",
+        "testHangingPiece",
+        "testPhaseReport",
+        "testPickOrderMergeAndBothSides"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: Game review SHALL pick critical moments for both sides from evaluation swings, label them with win-percent bands and tactic tags, and SHALL not call an exchange that is won back a sacrifice. The linked test 'testBands' exercises it.",
+      "test": "testBands",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "openspec/specs/game-review/spec.md",
+      "requirement": "game-review/Stalled AI streams time out",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "testMidStreamStallFailsEvenAfterALongFirstChunkWindow",
+        "testOverallCapStopsATrickle",
+        "testRestartKeepsSucceededNotes",
+        "testSilentStreamTimesOutAndCancelsUpstream",
+        "testSlowButSteadyStreamIsNotInactive"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: An AI request SHALL fail with a clear message when no first chunk arrives in time, when the stream stalls mid-answer or when the overall cap is reached, SHALL cancel the upstream request, and batch restarts SHALL keep finished notes. The linked test 'testMidStreamStallFailsEvenAfterALongFirstChunkWindow' exercises it.",
+      "test": "testMidStreamStallFailsEvenAfterALongFirstChunkWindow",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Grounding depends on text content at runtime, not on code structure."
+      }
+    },
+    {
+      "path": "openspec/specs/voice/spec.md",
+      "requirement": "voice/Kokoro narration speaks sentence by sentence",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": [
+        "cutsLongFirstSentenceAtClause",
+        "gluesShortFragments",
+        "keepsTextWithoutPunctuation",
+        "splitsSentences"
+      ],
+      "decision": "new",
+      "reason": "Specifies the new requirement for this file: Kokoro narration SHALL split text into sentences, glue short fragments and cut a long first sentence at a clause, so the first chunk plays while the rest is synthesised. The linked test 'cutsLongFirstSentenceAtClause' exercises it.",
+      "test": "cutsLongFirstSentenceAtClause",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Voice ranking and install effects depend on runtime state, tested instead."
+      }
+    }
+  ]
+}

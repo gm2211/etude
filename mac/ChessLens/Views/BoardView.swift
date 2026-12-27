@@ -149,7 +149,7 @@ struct BoardView: View {
         let g = geo
         let plan = arrowPlan
         ZStack(alignment: .topLeading) {
-            Canvas { ctx, size in drawBoard(&ctx, g) }
+            Canvas { ctx, _ in drawBoard(&ctx, g) }
                 .frame(width: side, height: side)
 
             pieceLayer(g)
@@ -492,7 +492,6 @@ private struct PromotionButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
     }
 }
-
 
 /// A small round marker on a king for the state of the game.
 struct StateBadge: Equatable {

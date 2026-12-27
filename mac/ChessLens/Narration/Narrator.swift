@@ -100,6 +100,8 @@ enum NarrationText {
         var s = text.replacingOccurrences(of: "\u{2026}", with: "...")
         s = s.replacingOccurrences(of: "O-O-O", with: "castles long").replacingOccurrences(of: "O-O", with: "castles")
         let pieces: [Character: String] = ["K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight"]
+        // Compile-time constant regex.
+        // swiftlint:disable:next force_try
         let rx = try! NSRegularExpression(pattern: #"\b(\d{1,3})(\.\.\.|\.)\s?([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(=[QRBN])?([+#])?"#)
         let ns = s as NSString
         var out = "", last = 0

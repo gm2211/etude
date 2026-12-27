@@ -1,0 +1,26 @@
+# Correctness rules stay on. Style and metrics rules that clash with the house style are off.
+included:
+  - mac
+excluded:
+  - mac/Sidecar/byos  # vendored from gm2211/byos; fix upstream
+  - mac/Sidecar/node_modules
+  - mac/vendor
+  - mac/build
+  - mac/DerivedData
+  - mac/Packages/*/.build
+  - mac/Tools/*/.build
+
+disabled_rules:
+  - identifier_name  # house style: short names (p, m, sq, g) in chess and geometry code
+  - line_length  # house style: long single-line expressions are deliberate
+  - statement_position  # house style: `else` / `catch` often starts its own line after a one-line block
+  - trailing_comma  # house style: multi-line literals keep trailing commas
+  - cyclomatic_complexity  # house style: parsers and state machines stay in one function
+  - function_body_length  # house style: SwiftUI bodies and parsers are long
+  - function_parameter_count  # house style: explicit parameters over one-off parameter structs
+  - type_body_length  # house style: a type and its behaviour live together
+  - file_length  # house style: a feature lives in one file
+  - large_tuple  # house style: small local tuples over single-use structs
+  - nesting  # house style: helper types are nested where they are used
+  - type_name  # house style: `Sq` and test-local `S` are intentional
+  - switch_case_alignment  # house style: several `case` clauses on one line

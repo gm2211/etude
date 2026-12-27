@@ -265,7 +265,7 @@ final class GameVideo {
         if play { run(from: target) } else { show(target) }
     }
 
-    func togglePlay() { isPlaying ? pause() : play() }
+    func togglePlay() { if isPlaying { pause() } else { play() } }
 
     func play() {
         if finished { run(from: 0); return }

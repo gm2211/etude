@@ -157,8 +157,8 @@ enum AIToolLoop {
 
     /// Collects the streamed answer; with `stopAtTag`, stops reading as soon as a complete engine tag has arrived.
     private static func collect(hub: AIHub, system: String, prompt: String, maxTokens: Int, stopAtTag: Bool,
-                                        timeout: AITimeout, overall: Duration,
-                                        onPartial: (@MainActor (String) -> Void)?) async throws -> String {
+                                timeout: AITimeout, overall: Duration,
+                                onPartial: (@MainActor (String) -> Void)?) async throws -> String {
         var text = ""
         for try await chunk in hub.complete(system: system, prompt: prompt, maxTokens: maxTokens,
                                        timeout: timeout, overall: overall) {

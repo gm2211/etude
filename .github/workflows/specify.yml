@@ -1,0 +1,54 @@
+# Project-owned: runs the native test suites, then the Specify gate on their JUnit reports.
+name: Specify
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install JavaScript dependencies (no lifecycle scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund --prefix mac/Sidecar
+      - name: Fetch the sherpa-onnx static libraries for KokoroTTS (pinned, checksum verified)
+        # Same archive and SHA-256 as mac/scripts/fetch-kokoro.sh; only the libraries, not the voice model.
+        env:
+          NAME: sherpa-onnx-v1.13.8-osx-arm64-static-lib
+          SHA256: 9091bf160dc7fdacedbc906b212badf53c2993f4e5277a0e03998e96c31d60da
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sherpa.tar.bz2" "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/$NAME.tar.bz2"
+          echo "$SHA256  $RUNNER_TEMP/sherpa.tar.bz2" | shasum -a 256 -c -
+          tar -xjf "$RUNNER_TEMP/sherpa.tar.bz2" -C "$RUNNER_TEMP"
+          echo "KOKORO_LIB=$RUNNER_TEMP/$NAME/lib" >> "$GITHUB_ENV"
+      - name: Native tests
+        run: |
+          swift --version
+          scripts/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: reports/
+          if-no-files-found: error
+  formal:
+    needs: tests
+    if: always()
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.1
+    with:
+      specify-ref: v0.14.1
+      test-reports-artifact: test-reports
+  comment:
+    needs: formal
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.14.1

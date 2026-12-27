@@ -1,0 +1,13 @@
+id: process-spawn-confined
+valid:
+  - |
+    let engine = UCIEngine(executableURL: binary, threads: 4, hash: 64)
+  - |
+    let info = ProcessInfo.processInfo.environment
+invalid:
+  - |
+    let p = Process()
+  - |
+    let p = Foundation.Process()
+  - |
+    let p = Process.init()

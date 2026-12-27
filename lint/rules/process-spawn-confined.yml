@@ -1,0 +1,20 @@
+id: process-spawn-confined
+language: Swift
+severity: error
+message: "Requirement 'Child processes are confined to known helpers'."
+files:
+  - mac/ChessLens/**/*.swift
+  - mac/Packages/**/*.swift
+ignores:
+  - mac/ChessLens/Engine/UCIEngine.swift
+  - mac/ChessLens/LLM/LLMSidecar.swift
+  - mac/Packages/VoiceKit/Sources/VoiceKit/KokoroInstaller.swift
+rule:
+  kind: call_expression
+  any:
+    - has:
+        kind: simple_identifier
+        regex: ^Process$
+    - has:
+        kind: navigation_expression
+        regex: ^(Foundation\.Process|(Foundation\.)?Process\.init)$

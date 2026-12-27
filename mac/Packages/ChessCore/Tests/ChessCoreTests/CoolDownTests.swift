@@ -68,7 +68,7 @@ final class EngineConfigTests: XCTestCase {
         let c = EngineConfig(lines: 2, threads: 3, hash: 128, pauseWhenHot: false)
         let back = try JSONDecoder().decode(EngineConfig.self, from: JSONEncoder().encode(c))
         XCTAssertEqual(back, c)
-        let json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        let json = try XCTUnwrap(String(bytes: try JSONEncoder().encode(c), encoding: .utf8))
         XCTAssertFalse(json.contains("preset")); XCTAssertFalse(json.contains("depthCap"))
     }
 }

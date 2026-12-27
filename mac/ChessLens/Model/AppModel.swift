@@ -515,8 +515,8 @@ final class AppModel {
         var pgn: String
         var path: [Int]       // child index chosen at each step from the root
         var flipped: Bool
-        var tip: [Int]? = nil  // child indices to the shown line's end (absent in older saves)
-        var explored: String? = nil  // `Game.exploredSignature` (absent in older saves: nothing counts as explored)
+        var tip: [Int]?  // child indices to the shown line's end (absent in older saves)
+        var explored: String?  // `Game.exploredSignature` (absent in older saves: nothing counts as explored)
     }
 
     private static let saveKey = "lastGame.v1"

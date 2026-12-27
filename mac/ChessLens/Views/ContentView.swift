@@ -51,7 +51,7 @@ struct ContentView: View {
             } message: {
                 Text("This removes every branch off the main game line, including variations that came with the imported game.")
             }
-            .sheet(isPresented: $app.showPlaySetup, onDismiss: { focused = true }) { PlaySetupSheet() }
+            .sheet(isPresented: $app.showPlaySetup, onDismiss: { focused = true }, content: { PlaySetupSheet() })
             .fileImporter(isPresented: $app.showFileImporter, allowedContentTypes: ImportSheet.pgnTypes) { result in
                 if case .success(let url) = result { app.handleFileURL(url) }
             }
@@ -344,7 +344,6 @@ struct LessonCaption: View {
         .animation(.easeOut(duration: 0.15), value: app.lessonFocus)
     }
 }
-
 
 // MARK: - Inspector resize handle
 

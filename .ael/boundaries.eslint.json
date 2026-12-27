@@ -1,0 +1,101 @@
+{
+  "zones": [
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-chatgpt-local/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "message": "component.byos_chatgpt_local must not depend on component.sidecar_host (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-claude-local/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "message": "component.byos_claude_local must not depend on component.sidecar_host (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-core/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "message": "component.byos_core must not depend on component.sidecar_host (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-core/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/byos/byos-providers/src/**"
+      ],
+      "message": "component.byos_core must not depend on component.byos_providers (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-core/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/byos/byos-chatgpt-local/src/**"
+      ],
+      "message": "component.byos_core must not depend on component.byos_chatgpt_local (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-core/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/byos/byos-claude-local/src/**"
+      ],
+      "message": "component.byos_core must not depend on component.byos_claude_local (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-core/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/byos/byos-grok-local/src/**"
+      ],
+      "message": "component.byos_core must not depend on component.byos_grok_local (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-grok-local/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "message": "component.byos_grok_local must not depend on component.sidecar_host (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/byos/byos-providers/src/**"
+      ],
+      "from": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "message": "component.byos_providers must not depend on component.sidecar_host (.ael). Run ael contract <file>."
+    },
+    {
+      "target": [
+        "mac/Sidecar/build.mjs",
+        "mac/Sidecar/src/**"
+      ],
+      "from": [
+        "eslint.config.mjs",
+        "scripts/**"
+      ],
+      "message": "component.sidecar_host must not depend on component.repo_scripts (.ael). Run ael contract <file>."
+    }
+  ]
+}
