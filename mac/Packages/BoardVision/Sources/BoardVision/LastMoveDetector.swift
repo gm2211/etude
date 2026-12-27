@@ -21,7 +21,9 @@ enum LastMoveDetector {
         // Reference colour per square parity (median over all corner patches of that parity).
         var reference: [[Double]] = [[], []]
         for parity in 0..<2 {
-            let all = (0..<64).filter { (($0 / 8) + ($0 % 8)) % 2 == parity }.flatMap { patches[$0] }
+            // Annotated so older Swift compilers type-check it in reasonable time.
+            let squares: [Int] = (0..<64).filter { (i: Int) -> Bool in ((i / 8) + (i % 8)) % 2 == parity }
+            let all: [[Double]] = squares.flatMap { patches[$0] }
             reference[parity] = (0..<3).map { c in
                 let v = all.map { $0[c] }.sorted()
                 return v[v.count / 2]

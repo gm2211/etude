@@ -1,6 +1,6 @@
 {
   "base": "d6892785f29cc453d2760e74719d6d1c43664c2c",
-  "digest": "96b8ab9a68f7d00991dc76827b4c5a27b4727c39d54cf02bf3c3139b36403b5c",
+  "digest": "42eea445284e600615d487bafe530de2b5787a2bf25b3f5a1b9ff95a765fbedb",
   "rows": [
     {
       "path": "eslint.config.mjs",
@@ -342,6 +342,26 @@
       "staticRule": {
         "rule": "none",
         "reason": "Ordering and legality of generated scripts depend on runtime data."
+      }
+    },
+    {
+      "path": "mac/Packages/BoardVision/Sources/BoardVision/LastMoveDetector.swift",
+      "requirement": "board-vision/Screenshot import reads the position",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "testPieceNetParity",
+        "testRealFlippedEndgameScreenshot",
+        "testRejectsImageWithoutBoard",
+        "testSyntheticFlippedNoLabels",
+        "testSyntheticWhiteAtBottomWithLabels"
+      ],
+      "decision": "new",
+      "reason": "Binds the new requirement for this file: Screenshot import SHALL locate the board, classify each square with the on-device PieceNet model, detect orientation and the last move, validate the position and reject images without a board; the shipped model SHALL match the training output. The linked test 'testPieceNetParity' exercises it.",
+      "test": "testPieceNetParity",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A learned classifier; behaviour is numeric and checked by fixture tests."
       }
     },
     {

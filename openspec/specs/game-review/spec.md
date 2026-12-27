@@ -89,7 +89,7 @@ Answers to the user's questions SHALL be checked against the engine verdict and 
 An AI request SHALL fail with a clear message when no first chunk arrives in time, when the stream stalls mid-answer or when the overall cap is reached, SHALL cancel the upstream request, and batch restarts SHALL keep finished notes.
 
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/AITimeout.swift
-- Formal: none (timing behaviour covered by deterministic clock tests)
+- Formal: none (timing behaviour covered by tests with short real-time windows)
 - Verify: test testSilentStreamTimesOutAndCancelsUpstream
 - Verify: test testMidStreamStallFailsEvenAfterALongFirstChunkWindow
 - Verify: test testOverallCapStopsATrickle

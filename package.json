@@ -5,7 +5,7 @@
   "description": "Repo-wide lint tooling. The sidecar's own package is mac/Sidecar/package.json.",
   "scripts": {
     "lint": "eslint . && node lint/test-eslint-rules.mjs",
-    "test": "node --test tests/repo/"
+    "test": "node --test 'tests/repo/*.test.mjs'"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

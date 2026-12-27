@@ -127,11 +127,12 @@ final class AITimeoutTests: XCTestCase {
     }
 
     func testHeartbeatsKeepAQuietStartAliveButDoNotStartTheStream() async throws {
-        // Pulses every 40 ms for 400 ms, then text. firstChunk equals inactivity (100 ms): only the pulses save it.
+        // Pulses every 25 ms for 600 ms, then text. firstChunk equals inactivity (200 ms): only the pulses save it.
+        // (Windows are wide enough for a loaded CI runner.)
         let beat = AIHeartbeat()
         let out = try await collect(withInactivityTimeout(
-            slowStart(lead: .milliseconds(400), items: ["a"], heartbeat: beat, beatEvery: .milliseconds(40)),
-            firstChunk: .milliseconds(100), inactivity: .milliseconds(100), heartbeat: beat))
+            slowStart(lead: .milliseconds(600), items: ["a"], heartbeat: beat, beatEvery: .milliseconds(25)),
+            firstChunk: .milliseconds(200), inactivity: .milliseconds(200), heartbeat: beat))
         XCTAssertEqual(out, ["a"])
     }
 
@@ -139,8 +140,8 @@ final class AITimeoutTests: XCTestCase {
         let beat = AIHeartbeat()
         do {
             _ = try await collect(withInactivityTimeout(
-                slowStart(lead: .seconds(30), items: [], heartbeat: beat, beatEvery: .milliseconds(30)),
-                firstChunk: .milliseconds(100), inactivity: .milliseconds(100), overall: .milliseconds(300), heartbeat: beat))
+                slowStart(lead: .seconds(30), items: [], heartbeat: beat, beatEvery: .milliseconds(25)),
+                firstChunk: .milliseconds(200), inactivity: .milliseconds(200), overall: .milliseconds(500), heartbeat: beat))
             XCTFail("should time out")
         } catch let e as AITimedOut { XCTAssertEqual(e.kind, .overall) } catch { XCTFail("\(error)") }
     }

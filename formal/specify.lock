@@ -94,7 +94,7 @@
       "waived": "classification over concrete games; covered by unit tests with known games"
     },
     "game-review/Stalled AI streams time out": {
-      "waived": "timing behaviour covered by deterministic clock tests"
+      "waived": "timing behaviour covered by tests with short real-time windows"
     },
     "lessons/Game videos keep spoken moves legal": {
       "waived": "script transforms over concrete games; covered by unit tests"
