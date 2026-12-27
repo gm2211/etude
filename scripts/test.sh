@@ -15,8 +15,9 @@ run() { echo "==> $*"; "$@" || status=1; }
 # XCTest writes JUnit only with --parallel; swift-testing writes <name>-swift-testing.xml beside it.
 # One worker: AITimeoutTests use short real-time windows that contend with parallel workers on CI.
 run swift test --parallel --num-workers 1 --package-path mac/Packages/ChessCore --xunit-output "$reports/chesscore.xml"
-# Release, as the app ships: recognition timing is only meaningful in an optimised build.
-run swift test --parallel -c release --package-path mac/Packages/BoardVision --xunit-output "$reports/boardvision.xml"
+# Release, as the app ships, and one worker: recognition timing is only meaningful in an optimised build
+# that is not sharing the CPU with the real-board test.
+run swift test --parallel --num-workers 1 -c release --package-path mac/Packages/BoardVision --xunit-output "$reports/boardvision.xml"
 run swift test --parallel --package-path mac/Packages/VoiceKit --xunit-output "$reports/voicekit.xml"
 run swift test --parallel --package-path mac/Packages/KokoroTTS -Xlinker -L"$kokoro_lib" --xunit-output "$reports/kokorotts.xml"
 run swift test --parallel --package-path mac/Sidecar/byos/byos-core/swift --xunit-output "$reports/byoscore.xml"
