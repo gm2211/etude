@@ -1,0 +1,19 @@
+{
+  "base": "10fe4949247c7a0e1639beb822ace9b5f2e3f114",
+  "digest": "bf7c0cc99c49107ddcd94eb5df4714b31f573368d320fe90b1b25e4b9ec2e82b",
+  "rows": [
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "refactor",
+      "reason": "Managed upgrade to Specify 0.15.3 only changes the comment naming the workflow release the tool pins match; the installed tool set and checksum-verified download path are unchanged, which the linked test confirms by asserting --check names exactly ael and quint.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link"
+    }
+  ]
+}

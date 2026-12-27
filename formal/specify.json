@@ -26,5 +26,13 @@
   },
   "ratchet": {
     "floor": "strict"
+  },
+  "gate": {
+    "pushRecords": true
+  },
+  "waivers": {
+    "approvers": [
+      "gm2211"
+    ]
   }
 }
