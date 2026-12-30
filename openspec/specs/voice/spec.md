@@ -14,7 +14,6 @@ Narration SHALL pick the best installed English system voice (Premium over Enhan
 - Implementation: mac/ChessLens/Narration/Narrator.swift
 - Implementation: mac/ChessLens/Narration/SystemNarrator.swift
 - Implementation: mac/ChessLens/Narration/VoiceLibrary.swift
-- Formal: none (ranking over concrete voice lists; covered by unit tests)
 - Verify: test premiumBeatsEnhancedBeatsStandard
 - Verify: test onlyEnglishNarrationVoices
 - Verify: test prefersTheUsersEnglishThenUSThenAva
@@ -35,7 +34,6 @@ The Kokoro download SHALL be checked against its pinned SHA-256 before unpacking
 - Implementation: mac/Tools/VoiceInstallSandboxCheck/main.swift
 - Implementation: mac/scripts/check-voice-install-sandbox.sh
 - Implementation: mac/scripts/fetch-kokoro.sh
-- Formal: none (file-system effects covered by install tests in temporary directories)
 - Verify: test checksumMismatchInstallsNothing
 - Verify: test archiveMissingAFileIsRejected
 - Verify: test cancellingStopsTheInstall
@@ -62,7 +60,6 @@ Kokoro narration SHALL split text into sentences, glue short fragments and cut a
 - Implementation: mac/Packages/KokoroTTS/Sources/CSherpaOnnx/include/module.modulemap
 - Implementation: mac/ChessLens/Narration/KokoroNarrator.swift
 - Implementation: mac/scripts/check-kokoro.sh
-- Formal: none (text splitting covered by unit tests; synthesis is checked by mac/scripts/check-kokoro.sh)
 - Verify: test splitsSentences
 - Verify: test gluesShortFragments
 - Verify: test cutsLongFirstSentenceAtClause

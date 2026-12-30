@@ -1,0 +1,19 @@
+{
+  "base": "8797fb1c97cdc27632e33c71aa1ac2813a86cfd3",
+  "digest": "9adb3876eef13e612e3ad2331f19969365320ad78ccdbf148ad1a48ddc23563b",
+  "rows": [
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "repository/Verification tools are pinned and found from the links",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "install-tools --check names exactly the tools the specs and .ael link",
+        "install-tools downloads only through its checksum-verifying helpers"
+      ],
+      "decision": "refactor",
+      "reason": "Managed upgrade to Specify 0.16.0 only changes the release the tool pins are said to match; the installed tool set and checksum-verified downloads are unchanged, which the linked test confirms by asserting --check names exactly ael and quint.",
+      "test": "install-tools --check names exactly the tools the specs and .ael link"
+    }
+  ]
+}

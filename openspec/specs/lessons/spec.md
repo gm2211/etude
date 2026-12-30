@@ -18,7 +18,6 @@ A lesson SHALL present its concepts in game order with the intro first and the o
 - Implementation: mac/ChessLens/Model/LessonPlayer.swift
 - Implementation: mac/ChessLens/Views/LessonPlayerBar.swift
 - Implementation: mac/ChessLens/Views/NarrationViews.swift
-- Formal: none (ordering over concrete lessons; covered by unit tests)
 - Verify: test testConceptsFollowTheGame
 - Verify: test testTurningPointNotDuplicatedAndIdenticalDeduped
 - Verify: test testOrderTiesIntroOutro
@@ -48,7 +47,6 @@ Video scripts SHALL keep the moves they speak, SHALL cut an excursion at its fir
 - Implementation: mac/ChessLens/Views/VideoCard.swift
 - Implementation: mac/ChessLens/Views/VideoOverlay.swift
 - Implementation: mac/ChessLens/Views/VideoPlayerBar.swift
-- Formal: none (script transforms over concrete games; covered by unit tests)
 - Verify: test testExcursionTruncatesAtIllegalMoveAndUsesUCI
 - Verify: test testScriptWriterOnOperaGameIsFixedPoint
 - Verify: test testWhatIfOrderAndChapters

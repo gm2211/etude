@@ -22,7 +22,6 @@ The app SHALL restore the last game, the selected line and which moves were expl
 - Implementation: mac/scripts/render-snapshots.sh
 - Implementation: mac/scripts/shots.sh
 - Implementation: mac/scripts/gen-appicon.sh
-- Formal: none (persistence round-trips covered by unit tests on the saved PGN and explored signature)
 - Verify: test testExploredSignatureSurvivesPGNRoundTrip
 - Verify: test testOldSaveWithoutExploredDecodesWithDefault
 - Verify: test testImportedNodesAreNotExplored

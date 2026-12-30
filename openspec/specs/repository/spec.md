@@ -12,7 +12,6 @@ scripts/sync-byos.mjs SHALL refuse a branch name, an abbreviated commit, a URL s
 
 - Implementation: scripts/sync-byos.mjs
 - Implementation: tests/repo/sync-byos.test.mjs
-- Formal: none (argument validation covered by tests that run the script)
 - Verify: test sync-byos refuses a branch name
 - Verify: test sync-byos refuses an abbreviated commit
 - Verify: test sync-byos refuses a URL as the source
@@ -28,7 +27,6 @@ infra/main.tf SHALL declare the public etude repository with squash-only merges 
 
 - Implementation: infra/main.tf
 - Implementation: tests/repo/infra.test.mjs
-- Formal: none (declarative configuration checked by a test over the file)
 - Verify: test infra declares the etude repository as public with squash-only merges
 - Verify: test infra keeps the GitHub token out of the configuration
 
@@ -44,7 +42,6 @@ The legacy web version SHALL start the bundled single-threaded Stockfish build i
 - Implementation: web/index.html
 - Implementation: web/engine/stockfish-18-lite-single.js
 - Implementation: tests/repo/web-engine.test.mjs
-- Formal: none (an upstream engine build exercised end to end)
 - Verify: test web/index.html starts the engine from the bundled single-threaded build
 - Verify: test the bundled Stockfish answers uci, isready and a fixed-depth search
 
@@ -61,7 +58,6 @@ formal/install-tools.sh SHALL install exactly the verification tools that the Op
 - Implementation: openspec/config.yaml
 - Implementation: scripts/test.sh
 - Implementation: tests/repo/specify-tooling.test.mjs
-- Formal: none (tooling scripts checked by tests that run them)
 - Verify: test install-tools --check names exactly the tools the specs and .ael link
 - Verify: test install-tools downloads only through its checksum-verifying helpers
 
@@ -80,7 +76,6 @@ The project lint run SHALL fail on a Keychain call in the app, a process spawned
 - Implementation: lint/fixtures/sidecar-stdout/good.mjs
 - Implementation: scripts/lint.sh
 - Implementation: tests/repo/lint-rules.test.mjs
-- Formal: none (lint configuration; ast-grep rules are checked by ast-grep test in CI, the ESLint rule by a fixture test)
 - Verify: test eslint rule sidecar-stdout rejects the bad fixture and accepts the good one
 
 #### Scenario: A console.log in server.mjs

@@ -10,6 +10,7 @@ Live Stockfish analysis: how engine output becomes the lines the user sees and h
 
 Live analysis SHALL publish engine lines only as complete snapshots: every expected MultiPV line, all from the same search depth, with each published depth deeper than the last. A late secondary line from another depth SHALL be ignored.
 
+- Invariant: yes
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/SnapshotAccumulator.swift
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/UCI.swift
 - Formal: quint formal/models/SnapshotAccumulator.qnt snapshotInvariant main=Accumulator
@@ -32,6 +33,7 @@ Live analysis SHALL publish engine lines only as complete snapshots: every expec
 
 Time spent analysing a position SHALL count across revisits, so going back and forth never restarts a spent budget; only Keep thinking (one more budget period from that moment, or no limit when the budget is Unlimited) or a reset SHALL grant more time, and analysis SHALL not run past the granted time.
 
+- Invariant: yes
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/EngineBudget.swift
 - Implementation: mac/ChessLens/Engine/EngineController.swift
 - Implementation: mac/ChessLens/Views/EngineStrip.swift
@@ -58,7 +60,6 @@ Live analysis SHALL pause while the app is inactive, the window is hidden or the
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/EngineConfig.swift
 - Implementation: mac/ChessLens/Engine/EngineSettings.swift
 - Implementation: mac/ChessLens/Views/EngineSettingsView.swift
-- Formal: none (small boolean gates covered by unit tests)
 - Verify: test testActivityGate
 - Verify: test testPausesWhenHotOrLowPower
 - Verify: test testContinueOverridesUntilConditionClears
@@ -79,7 +80,6 @@ The bundled Stockfish SHALL run as a separate helper process inside the App Sand
 - Implementation: mac/ChessLens/Resources/Stockfish.entitlements
 - Implementation: mac/scripts/embed-stockfish.sh
 - Implementation: mac/scripts/build-stockfish.sh
-- Formal: none (process I/O; the parser is unit tested and the drain path is exercised by mac/scripts/check-play-engine.sh)
 - Verify: test testBestMove
 - Verify: test testIgnoresNonSearchLines
 - Verify: test testParseInfoCp

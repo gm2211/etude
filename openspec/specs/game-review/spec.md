@@ -20,7 +20,6 @@ Game review SHALL pick critical moments for both sides from evaluation swings, l
 - Implementation: mac/ChessLens/Views/ReviewLines.swift
 - Implementation: mac/ChessLens/Views/MomentAnnotation.swift
 - Implementation: mac/ChessLens/Views/ClassBadge.swift
-- Formal: none (classification over concrete games; covered by unit tests with known games)
 - Verify: test testPickOrderMergeAndBothSides
 - Verify: test testExchangeWonBackIsNoSacrifice
 - Verify: test testBands
@@ -45,7 +44,6 @@ AI commentary, summaries and coaching SHALL cite only moves that exist in the ga
 - Implementation: mac/ChessLens/LLM/AICommentary.swift
 - Implementation: mac/ChessLens/LLM/AISummary.swift
 - Implementation: mac/ChessLens/Views/AIFailureView.swift
-- Formal: none (text grounding over concrete answers; covered by unit tests)
 - Verify: test testUnsupportedAndPrune
 - Verify: test testCitations
 - Verify: test testGameLessonGrounded
@@ -70,7 +68,6 @@ Answers to the user's questions SHALL be checked against the engine verdict and 
 - Implementation: mac/ChessLens/LLM/AIEngineTool.swift
 - Implementation: mac/ChessLens/Model/AppModel+Ask.swift
 - Implementation: mac/ChessLens/Views/AskPanel.swift
-- Formal: none (pattern checks over concrete answers; covered by the regression cases from the bug report)
 - Verify: test testContradictionsFromTheBugReport
 - Verify: test testConsistentAnswersPass
 - Verify: test testCorrectiveNote
@@ -89,7 +86,6 @@ Answers to the user's questions SHALL be checked against the engine verdict and 
 An AI request SHALL fail with a clear message when no first chunk arrives in time, when the stream stalls mid-answer or when the overall cap is reached, SHALL cancel the upstream request, and batch restarts SHALL keep finished notes.
 
 - Implementation: mac/Packages/ChessCore/Sources/ChessCore/AITimeout.swift
-- Formal: none (timing behaviour covered by tests with short real-time windows)
 - Verify: test testSilentStreamTimesOutAndCancelsUpstream
 - Verify: test testMidStreamStallFailsEvenAfterALongFirstChunkWindow
 - Verify: test testOverallCapStopsATrickle
