@@ -1,48 +1,6 @@
 {
   "version": 2,
   "requirements": {
-    "ai-sidecar/BYOS adapters sign in and stream through the shared core": {
-      "waived": "vendored from gm2211/byos, where its own conformance vectors run; here covered through the sidecar tests"
-    },
-    "ai-sidecar/BYOS Swift core matches the shared protocol vectors": {
-      "waived": "vendored; checked against the shared BYOS conformance vectors"
-    },
-    "ai-sidecar/Credentials stay in the sidecar": {
-      "waived": "credential flow over I/O boundaries; covered by sidecar tests with fake providers and a Keychain lint rule"
-    },
-    "ai-sidecar/Sidecar stdout carries only protocol frames": {
-      "waived": "protocol handler over stdio; covered by handler tests and an ESLint rule"
-    },
-    "app-shell/The last game restores on launch": {
-      "waived": "persistence round-trips covered by unit tests on the saved PGN and explored signature"
-    },
-    "board-vision/Screenshot import reads the position": {
-      "waived": "a learned classifier; checked against rendered and real screenshots and a parity fixture"
-    },
-    "board-vision/Training data and the shipped model stay in parity": {
-      "waived": "numeric parity is checked against a fixture exported by the training code"
-    },
-    "chess-rules/Engine arrows never overlap": {
-      "waived": "pure geometry covered by unit tests"
-    },
-    "chess-rules/Game links are recognised": {
-      "waived": "finite URL classification; covered by table tests"
-    },
-    "chess-rules/Legal moves follow the rules of chess": {
-      "waived": "exhaustive perft node counts against published reference values check move generation; a model would duplicate the rules"
-    },
-    "chess-rules/Line navigation keeps the shown line": {
-      "waived": "tree navigation is covered by unit tests over concrete trees"
-    },
-    "chess-rules/PGN import and export round-trip": {
-      "waived": "parser behaviour over text; covered by round-trip and malformed-input tests"
-    },
-    "chess-rules/Play mode ends games by the rules": {
-      "waived": "finite rule checks over concrete positions"
-    },
-    "engine-analysis/Analysis pauses when the Mac is hot or the window is hidden": {
-      "waived": "small boolean gates covered by unit tests"
-    },
     "engine-analysis/Revisiting a position resumes its time budget": {
       "links": [
         {
@@ -80,51 +38,6 @@
           "definition": "file:62a22811d80c9322"
         }
       ]
-    },
-    "engine-analysis/Stockfish runs as a sandboxed helper": {
-      "waived": "process I/O; the parser is unit tested and the drain path is exercised by mac/scripts/check-play-engine.sh"
-    },
-    "game-review/AI commentary is grounded in engine lines": {
-      "waived": "text grounding over concrete answers; covered by unit tests"
-    },
-    "game-review/Ask answers never contradict the engine verdict": {
-      "waived": "pattern checks over concrete answers; covered by the regression cases from the bug report"
-    },
-    "game-review/Critical moments come from the engine evaluation": {
-      "waived": "classification over concrete games; covered by unit tests with known games"
-    },
-    "game-review/Stalled AI streams time out": {
-      "waived": "timing behaviour covered by tests with short real-time windows"
-    },
-    "lessons/Game videos keep spoken moves legal": {
-      "waived": "script transforms over concrete games; covered by unit tests"
-    },
-    "lessons/Lessons follow the game": {
-      "waived": "ordering over concrete lessons; covered by unit tests"
-    },
-    "repository/Browser version runs the bundled Stockfish": {
-      "waived": "an upstream engine build exercised end to end"
-    },
-    "repository/Lint rules enforce project properties": {
-      "waived": "lint configuration; ast-grep rules are checked by ast-grep test in CI, the ESLint rule by a fixture test"
-    },
-    "repository/Re-vendoring BYOS needs an exact commit": {
-      "waived": "argument validation covered by tests that run the script"
-    },
-    "repository/Repository settings are declared in Terraform": {
-      "waived": "declarative configuration checked by a test over the file"
-    },
-    "repository/Verification tools are pinned and found from the links": {
-      "waived": "tooling scripts checked by tests that run them"
-    },
-    "voice/Kokoro download is verified before it is installed": {
-      "waived": "file-system effects covered by install tests in temporary directories"
-    },
-    "voice/Kokoro narration speaks sentence by sentence": {
-      "waived": "text splitting covered by unit tests; synthesis is checked by mac/scripts/check-kokoro.sh"
-    },
-    "voice/Narration uses the best installed English voice": {
-      "waived": "ranking over concrete voice lists; covered by unit tests"
     }
   },
   "review": {
@@ -585,7 +498,8 @@
       "bounds": [],
       "models": [
         "formal/models/EngineBudget.qnt f5d4d7f1a1359ba0183893d83ef2292a370be87b355dd8cc2ce152f6c127328d"
-      ]
+      ],
+      "invariant": true
     },
     "engine-analysis/Snapshots never mix search depths": {
       "intent": "d9aa8043e73287e8",
@@ -613,7 +527,8 @@
       "bounds": [],
       "models": [
         "formal/models/SnapshotAccumulator.qnt 62a22811d80c9322330d32edc0a4ec51df0dbe69f7a70ac9db83109817578854"
-      ]
+      ],
+      "invariant": true
     },
     "engine-analysis/Stockfish runs as a sandboxed helper": {
       "intent": "7aba1a177c49afa7",

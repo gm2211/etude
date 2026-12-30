@@ -23,7 +23,6 @@ API keys and sign-in tokens SHALL be stored only in the Keychain by the sidecar,
 - Implementation: mac/scripts/embed-sidecar.sh
 - Implementation: mac/scripts/build-sidecar.sh
 - Implementation: mac/Sidecar/build.mjs
-- Formal: none (credential flow over I/O boundaries; covered by sidecar tests with fake providers and a Keychain lint rule)
 - Verify: test claudeAPI: key validated against the provider, stored in the vault only, never echoed
 - Verify: test claudeAPI: a rejected key is not stored and its text is redacted
 - Verify: test publicError redacts secrets and maps statuses
@@ -41,7 +40,6 @@ The sidecar SHALL write only newline-delimited JSON frames to stdout, all from m
 - Implementation: mac/Sidecar/src/main.mjs
 - Implementation: mac/Sidecar/src/server.mjs
 - Implementation: mac/Sidecar/src/errors.mjs
-- Formal: none (protocol handler over stdio; covered by handler tests and an ESLint rule)
 - Verify: test bad requests are rejected
 - Verify: test errors never leak raw exception text
 - Verify: test cancel aborts an in-flight complete
@@ -104,7 +102,6 @@ The vendored BYOS adapters SHALL sign in with each provider's documented flow (O
 - Implementation: mac/Sidecar/byos/byos-providers/src/providers.ts
 - Implementation: mac/Sidecar/byos/byos-providers/src/sse.ts
 - Implementation: mac/Sidecar/byos/byos-providers/src/xai-responses.ts
-- Formal: none (vendored from gm2211/byos, where its own conformance vectors run; here covered through the sidecar tests)
 - Verify: test claude (subscription): a busy loopback port falls back to the paste flow, then submitCode finishes
 - Verify: test grok: a 401 before the first delta refreshes once and retries; after a delta it does not
 - Verify: test streaming adapters forward their own deltas without replay
@@ -136,7 +133,6 @@ The vendored BYOS Swift core SHALL build the same OAuth, PKCE and token requests
 - Implementation: mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/SignInMethod.swift
 - Implementation: mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/TokenStore.swift
 - Implementation: mac/Sidecar/byos/byos-core/swift/Sources/ByosCore/XAIOAuth.swift
-- Formal: none (vendored; checked against the shared BYOS conformance vectors)
 - Verify: test testPKCEAndAuthorizeURLMatch
 - Verify: test testTokenRequestsMatch
 - Verify: test testConcurrentRefreshesShareOneRequest

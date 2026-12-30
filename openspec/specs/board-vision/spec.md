@@ -24,7 +24,6 @@ Screenshot import SHALL locate the board, classify each square with the on-devic
 - Implementation: mac/ChessLens/Model/AppModel+Drop.swift
 - Implementation: mac/ChessLens/Views/ImportSheet.swift
 - Implementation: mac/ChessLens/Views/ImportConfirmCard.swift
-- Formal: none (a learned classifier; checked against rendered and real screenshots and a parity fixture)
 - Verify: test testSyntheticWhiteAtBottomWithLabels
 - Verify: test testSyntheticFlippedNoLabels
 - Verify: test testRejectsImageWithoutBoard
@@ -54,7 +53,6 @@ The training tools SHALL render labelled boards from the bundled piece sets and 
 - Implementation: mac/scripts/gen-assets.py
 - Implementation: mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/Parity/parity.u8
 - Implementation: mac/Packages/BoardVision/Tests/BoardVisionTests/Fixtures/Parity/parity_probs.f32
-- Formal: none (numeric parity is checked against a fixture exported by the training code)
 - Verify: test testPieceNetParity
 
 #### Scenario: Weights exported by training
